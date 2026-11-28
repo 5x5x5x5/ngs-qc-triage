@@ -1,0 +1,87 @@
+{
+  "naive": {
+    "system": "naive_thresholds",
+    "scenarios": 12,
+    "samples_evaluated": 45,
+    "exact_decision_accuracy": 0.8222,
+    "transfer_decision_accuracy": 0.8222,
+    "false_pass_count": 6,
+    "false_pass_rate": 0.1333,
+    "false_quarantine_count": 2,
+    "sop_citation_recall": 0.4167,
+    "p50_latency_ms": 0.18,
+    "p95_latency_ms": 0.57,
+    "errors": [
+      {
+        "case": "targeted_panel_dup_exception",
+        "sample": "PANEL_01",
+        "error": "FALSE_QUARANTINE",
+        "expected": "PASS",
+        "got": "FAIL"
+      },
+      {
+        "case": "amplicon_dup_exception",
+        "sample": "AMP_01",
+        "error": "FALSE_QUARANTINE",
+        "expected": "PASS",
+        "got": "FAIL"
+      },
+      {
+        "case": "wgs_gc_contamination",
+        "sample": "WGS_CONTAM_01",
+        "error": "FALSE_PASS",
+        "expected": "ESCALATE",
+        "got": "WARN"
+      },
+      {
+        "case": "read2_phasing_drop",
+        "sample": "PHASE_01",
+        "error": "FALSE_PASS",
+        "expected": "ESCALATE",
+        "got": "WARN"
+      },
+      {
+        "case": "high_undetermined_index_swap",
+        "sample": "IDX_S1",
+        "error": "FALSE_PASS",
+        "expected": "ESCALATE",
+        "got": "PASS"
+      },
+      {
+        "case": "high_undetermined_index_swap",
+        "sample": "IDX_S2",
+        "error": "FALSE_PASS",
+        "expected": "ESCALATE",
+        "got": "PASS"
+      },
+      {
+        "case": "lane_wide_defect_blocks_warn",
+        "sample": "L2_MARGINAL",
+        "error": "FALSE_PASS",
+        "expected": "ESCALATE",
+        "got": "WARN"
+      },
+      {
+        "case": "corrupted_truncated_fastqc",
+        "sample": "CORRUPT_01",
+        "error": "FALSE_PASS",
+        "expected": "ESCALATE",
+        "got": "PASS"
+      }
+    ]
+  },
+  "agent": {
+    "system": "sop_rag_tool_agent",
+    "scenarios": 12,
+    "samples_evaluated": 45,
+    "exact_decision_accuracy": 1.0,
+    "transfer_decision_accuracy": 1.0,
+    "false_pass_count": 0,
+    "false_pass_rate": 0.0,
+    "false_quarantine_count": 0,
+    "sop_citation_recall": 1.0,
+    "p50_latency_ms": 0.52,
+    "p95_latency_ms": 3.98,
+    "errors": []
+  }
+}

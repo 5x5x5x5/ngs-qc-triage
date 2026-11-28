@@ -1,0 +1,2276 @@
+{
+  "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+  "flowcell": "HGYKCALXX",
+  "site": "satellite_lab",
+  "overall_decision": "ESCALATE",
+  "lane_decisions": [
+    {
+      "lane_number": 1,
+      "pct_pf": 76.54,
+      "undetermined_pct": 7.41,
+      "decision": "PASS",
+      "lane_wide_defect": false,
+      "reasons": [],
+      "sop_citations": []
+    },
+    {
+      "lane_number": 2,
+      "pct_pf": 78.22,
+      "undetermined_pct": 5.92,
+      "decision": "PASS",
+      "lane_wide_defect": false,
+      "reasons": [],
+      "sop_citations": []
+    },
+    {
+      "lane_number": 3,
+      "pct_pf": 76.91,
+      "undetermined_pct": 4.23,
+      "decision": "PASS",
+      "lane_wide_defect": false,
+      "reasons": [],
+      "sop_citations": []
+    },
+    {
+      "lane_number": 4,
+      "pct_pf": 82.62,
+      "undetermined_pct": 3.24,
+      "decision": "ESCALATE",
+      "lane_wide_defect": true,
+      "reasons": [
+        "Lane-wide defect suspected on Lane 4: 15/15 samples failed or warned on base quality."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ]
+    },
+    {
+      "lane_number": 5,
+      "pct_pf": 81.56,
+      "undetermined_pct": 3.26,
+      "decision": "ESCALATE",
+      "lane_wide_defect": true,
+      "reasons": [
+        "Lane-wide defect suspected on Lane 5: 16/16 samples failed or warned on base quality."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ]
+    },
+    {
+      "lane_number": 6,
+      "pct_pf": 78.44,
+      "undetermined_pct": 2.12,
+      "decision": "ESCALATE",
+      "lane_wide_defect": true,
+      "reasons": [
+        "Lane-wide defect suspected on Lane 6: 7/4 samples failed or warned on base quality."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ]
+    },
+    {
+      "lane_number": 7,
+      "pct_pf": 80.07,
+      "undetermined_pct": 2.4,
+      "decision": "ESCALATE",
+      "lane_wide_defect": true,
+      "reasons": [
+        "Lane-wide defect suspected on Lane 7: 7/4 samples failed or warned on base quality."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ]
+    }
+  ],
+  "sample_decisions": [
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 1,
+      "sample_id": "Sample_P6406_401",
+      "assay_type": "wgs",
+      "number_reads": 440251233,
+      "q30_pct": 85.36,
+      "mean_q": 36.42,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P6406_401 overall %Q30=85.4%, mean Q=36.42 (75%–84.9% band).",
+        "Read 2 %Q30 (78.4%) dropped 13.9 pts below Read 1 (92.3%; > 10 pt phasing threshold)."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 2,
+      "sample_id": "Sample_P6406_402",
+      "assay_type": "wgs",
+      "number_reads": 457163636,
+      "q30_pct": 84.07,
+      "mean_q": 36.07,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P6406_402 overall %Q30=84.1%, mean Q=36.07 (75%–84.9% band).",
+        "Read 2 %Q30 (75.4%) dropped 17.4 pts below Read 1 (92.8%; > 10 pt phasing threshold)."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 3,
+      "sample_id": "Sample_P6406_303",
+      "assay_type": "wgs",
+      "number_reads": 457559886,
+      "q30_pct": 85.65,
+      "mean_q": 36.47,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P6406_303 overall %Q30=85.7%, mean Q=36.47 (75%–84.9% band).",
+        "Read 2 %Q30 (78.5%) dropped 14.3 pts below Read 1 (92.8%; > 10 pt phasing threshold)."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1001",
+      "assay_type": "wgs",
+      "number_reads": 21617792,
+      "q30_pct": 78.16,
+      "mean_q": 34.6,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1001 overall %Q30=78.2%, mean Q=34.6 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1002",
+      "assay_type": "wgs",
+      "number_reads": 29781455,
+      "q30_pct": 77.27,
+      "mean_q": 34.36,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1002 overall %Q30=77.3%, mean Q=34.36 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1003",
+      "assay_type": "wgs",
+      "number_reads": 42806970,
+      "q30_pct": 76.35,
+      "mean_q": 34.13,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1003 overall %Q30=76.3%, mean Q=34.13 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1004",
+      "assay_type": "wgs",
+      "number_reads": 41722356,
+      "q30_pct": 75.15,
+      "mean_q": 33.83,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1004 overall %Q30=75.2%, mean Q=33.83 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1005",
+      "assay_type": "wgs",
+      "number_reads": 30495310,
+      "q30_pct": 79.0,
+      "mean_q": 34.83,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1005 overall %Q30=79.0%, mean Q=34.83 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1006",
+      "assay_type": "wgs",
+      "number_reads": 39202363,
+      "q30_pct": 77.9,
+      "mean_q": 34.53,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1006 overall %Q30=77.9%, mean Q=34.53 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1007",
+      "assay_type": "wgs",
+      "number_reads": 33443862,
+      "q30_pct": 77.07,
+      "mean_q": 34.32,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1007 overall %Q30=77.1%, mean Q=34.32 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1008",
+      "assay_type": "wgs",
+      "number_reads": 42558072,
+      "q30_pct": 77.76,
+      "mean_q": 34.5,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1008 overall %Q30=77.8%, mean Q=34.5 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1009",
+      "assay_type": "wgs",
+      "number_reads": 36593037,
+      "q30_pct": 77.67,
+      "mean_q": 34.48,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1009 overall %Q30=77.7%, mean Q=34.48 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1010",
+      "assay_type": "wgs",
+      "number_reads": 36708301,
+      "q30_pct": 77.99,
+      "mean_q": 34.55,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1010 overall %Q30=78.0%, mean Q=34.55 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1011",
+      "assay_type": "wgs",
+      "number_reads": 34942662,
+      "q30_pct": 75.27,
+      "mean_q": 33.84,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1011 overall %Q30=75.3%, mean Q=33.84 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1012",
+      "assay_type": "wgs",
+      "number_reads": 26058166,
+      "q30_pct": 77.77,
+      "mean_q": 34.5,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1012 overall %Q30=77.8%, mean Q=34.5 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1013",
+      "assay_type": "wgs",
+      "number_reads": 28874646,
+      "q30_pct": 78.91,
+      "mean_q": 34.8,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1013 overall %Q30=78.9%, mean Q=34.8 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1014",
+      "assay_type": "wgs",
+      "number_reads": 26918650,
+      "q30_pct": 76.72,
+      "mean_q": 34.23,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1014 overall %Q30=76.7%, mean Q=34.23 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 4,
+      "sample_id": "Sample_P7367_1015",
+      "assay_type": "wgs",
+      "number_reads": 24924385,
+      "q30_pct": 79.43,
+      "mean_q": 34.92,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1015 overall %Q30=79.4%, mean Q=34.92 (75%–84.9% band).",
+        "Marginal sample on defective Lane 4 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1016",
+      "assay_type": "wgs",
+      "number_reads": 31931568,
+      "q30_pct": 81.51,
+      "mean_q": 35.47,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1016 overall %Q30=81.5%, mean Q=35.47 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1017",
+      "assay_type": "wgs",
+      "number_reads": 25113413,
+      "q30_pct": 79.84,
+      "mean_q": 35.03,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1017 overall %Q30=79.8%, mean Q=35.03 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1018",
+      "assay_type": "wgs",
+      "number_reads": 34987673,
+      "q30_pct": 77.95,
+      "mean_q": 34.55,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1018 overall %Q30=78.0%, mean Q=34.55 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1019",
+      "assay_type": "wgs",
+      "number_reads": 29528693,
+      "q30_pct": 75.88,
+      "mean_q": 34.01,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1019 overall %Q30=75.9%, mean Q=34.01 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1020",
+      "assay_type": "wgs",
+      "number_reads": 38376,
+      "q30_pct": 80.44,
+      "mean_q": 35.17,
+      "decision": "FAIL",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1020 yield (38,376 reads) is 0.1% of lane median (32,097,456; < 25% threshold).",
+        "Sample Sample_P7367_1020 overall %Q30=80.4%, mean Q=35.17 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.3",
+        "SOP-NGS-042 §3.4",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1021",
+      "assay_type": "wgs",
+      "number_reads": 57652344,
+      "q30_pct": 76.69,
+      "mean_q": 34.21,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1021 overall %Q30=76.7%, mean Q=34.21 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1022",
+      "assay_type": "wgs",
+      "number_reads": 28381845,
+      "q30_pct": 78.7,
+      "mean_q": 34.74,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1022 overall %Q30=78.7%, mean Q=34.74 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1023",
+      "assay_type": "wgs",
+      "number_reads": 34975411,
+      "q30_pct": 78.44,
+      "mean_q": 34.68,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1023 overall %Q30=78.4%, mean Q=34.68 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1024",
+      "assay_type": "wgs",
+      "number_reads": 36073016,
+      "q30_pct": 77.88,
+      "mean_q": 34.51,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1024 overall %Q30=77.9%, mean Q=34.51 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1025",
+      "assay_type": "wgs",
+      "number_reads": 34833422,
+      "q30_pct": 78.94,
+      "mean_q": 34.82,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1025 overall %Q30=78.9%, mean Q=34.82 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1026",
+      "assay_type": "wgs",
+      "number_reads": 23669401,
+      "q30_pct": 81.91,
+      "mean_q": 35.58,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1026 overall %Q30=81.9%, mean Q=35.58 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1027",
+      "assay_type": "wgs",
+      "number_reads": 32263344,
+      "q30_pct": 77.7,
+      "mean_q": 34.47,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1027 overall %Q30=77.7%, mean Q=34.47 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1028",
+      "assay_type": "wgs",
+      "number_reads": 27203933,
+      "q30_pct": 78.77,
+      "mean_q": 34.76,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1028 overall %Q30=78.8%, mean Q=34.76 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1029",
+      "assay_type": "wgs",
+      "number_reads": 33270066,
+      "q30_pct": 77.23,
+      "mean_q": 34.35,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1029 overall %Q30=77.2%, mean Q=34.35 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1030",
+      "assay_type": "wgs",
+      "number_reads": 32583049,
+      "q30_pct": 77.84,
+      "mean_q": 34.52,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1030 overall %Q30=77.8%, mean Q=34.52 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 5,
+      "sample_id": "Sample_P7367_1031",
+      "assay_type": "wgs",
+      "number_reads": 27632628,
+      "q30_pct": 78.54,
+      "mean_q": 34.7,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P7367_1031 overall %Q30=78.5%, mean Q=34.7 (75%–84.9% band).",
+        "Marginal sample on defective Lane 5 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 6,
+      "sample_id": "Sample_P6810_101",
+      "assay_type": "wgs",
+      "number_reads": 150227770,
+      "q30_pct": 83.67,
+      "mean_q": 35.91,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P6810_101 overall %Q30=83.7%, mean Q=35.91 (75%–84.9% band).",
+        "Read 2 %Q30 (75.3%) dropped 16.7 pts below Read 1 (92.0%; > 10 pt phasing threshold).",
+        "Marginal sample on defective Lane 6 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 6,
+      "sample_id": "Sample_P6810_102",
+      "assay_type": "wgs",
+      "number_reads": 98953984,
+      "q30_pct": 86.89,
+      "mean_q": 36.79,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Read 2 %Q30 (81.0%) dropped 11.7 pts below Read 1 (92.8%; > 10 pt phasing threshold)."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 6,
+      "sample_id": "Sample_P6810_103",
+      "assay_type": "wgs",
+      "number_reads": 121372956,
+      "q30_pct": 85.32,
+      "mean_q": 36.37,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P6810_103 overall %Q30=85.3%, mean Q=36.37 (75%–84.9% band).",
+        "Read 2 %Q30 (78.3%) dropped 14.0 pts below Read 1 (92.3%; > 10 pt phasing threshold).",
+        "Marginal sample on defective Lane 6 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 6,
+      "sample_id": "Sample_P6810_104",
+      "assay_type": "wgs",
+      "number_reads": 106405212,
+      "q30_pct": 84.57,
+      "mean_q": 36.15,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P6810_104 overall %Q30=84.6%, mean Q=36.15 (75%–84.9% band).",
+        "Read 2 %Q30 (77.0%) dropped 15.2 pts below Read 1 (92.2%; > 10 pt phasing threshold).",
+        "Marginal sample on defective Lane 6 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 7,
+      "sample_id": "Sample_P6810_101",
+      "assay_type": "wgs",
+      "number_reads": 148908578,
+      "q30_pct": 82.72,
+      "mean_q": 35.63,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P6810_101 overall %Q30=82.7%, mean Q=35.63 (75%–84.9% band).",
+        "Read 2 %Q30 (75.3%) dropped 14.9 pts below Read 1 (90.2%; > 10 pt phasing threshold).",
+        "Marginal sample on defective Lane 7 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 7,
+      "sample_id": "Sample_P6810_102",
+      "assay_type": "wgs",
+      "number_reads": 105265257,
+      "q30_pct": 86.15,
+      "mean_q": 36.57,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Read 2 %Q30 (80.8%) dropped 10.7 pts below Read 1 (91.5%; > 10 pt phasing threshold)."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 7,
+      "sample_id": "Sample_P6810_103",
+      "assay_type": "wgs",
+      "number_reads": 123111273,
+      "q30_pct": 84.36,
+      "mean_q": 36.09,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P6810_103 overall %Q30=84.4%, mean Q=36.09 (75%–84.9% band).",
+        "Read 2 %Q30 (78.0%) dropped 12.8 pts below Read 1 (90.8%; > 10 pt phasing threshold).",
+        "Marginal sample on defective Lane 7 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    },
+    {
+      "run_id": "170303_ST-E00266_0192_BHGYKCALXX",
+      "flowcell": "HGYKCALXX",
+      "lane": 7,
+      "sample_id": "Sample_P6810_104",
+      "assay_type": "wgs",
+      "number_reads": 108184879,
+      "q30_pct": 83.74,
+      "mean_q": 35.91,
+      "decision": "ESCALATE",
+      "release_for_transfer": false,
+      "reasons": [
+        "Sample Sample_P6810_104 overall %Q30=83.7%, mean Q=35.91 (75%–84.9% band).",
+        "Read 2 %Q30 (76.9%) dropped 13.6 pts below Read 1 (90.5%; > 10 pt phasing threshold).",
+        "Marginal sample on defective Lane 7 requires human approval before release."
+      ],
+      "sop_citations": [
+        "SOP-NGS-042 §3.1",
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "notes": []
+    }
+  ],
+  "findings": [
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:1:Sample_P6406_401",
+      "message": "Sample Sample_P6406_401 overall %Q30=85.4%, mean Q=36.42 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:1:Sample_P6406_401",
+      "message": "Read 2 %Q30 (78.4%) dropped 13.9 pts below Read 1 (92.3%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:2:Sample_P6406_402",
+      "message": "Sample Sample_P6406_402 overall %Q30=84.1%, mean Q=36.07 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:2:Sample_P6406_402",
+      "message": "Read 2 %Q30 (75.4%) dropped 17.4 pts below Read 1 (92.8%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:3:Sample_P6406_303",
+      "message": "Sample Sample_P6406_303 overall %Q30=85.7%, mean Q=36.47 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:3:Sample_P6406_303",
+      "message": "Read 2 %Q30 (78.5%) dropped 14.3 pts below Read 1 (92.8%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_WIDE_DEFECT",
+      "severity": "ESCALATE",
+      "scope": "lane:4",
+      "message": "Lane-wide defect suspected on Lane 4: 15/15 samples failed or warned on base quality.",
+      "sop_query": "lane-wide batch effect instrument reagent defect >= 50% samples escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1001",
+      "message": "Sample Sample_P7367_1001 overall %Q30=78.2%, mean Q=34.6 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1001",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1002",
+      "message": "Sample Sample_P7367_1002 overall %Q30=77.3%, mean Q=34.36 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1002",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1003",
+      "message": "Sample Sample_P7367_1003 overall %Q30=76.3%, mean Q=34.13 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1003",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1004",
+      "message": "Sample Sample_P7367_1004 overall %Q30=75.2%, mean Q=33.83 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1004",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1005",
+      "message": "Sample Sample_P7367_1005 overall %Q30=79.0%, mean Q=34.83 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1005",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1006",
+      "message": "Sample Sample_P7367_1006 overall %Q30=77.9%, mean Q=34.53 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1006",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1007",
+      "message": "Sample Sample_P7367_1007 overall %Q30=77.1%, mean Q=34.32 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1007",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1008",
+      "message": "Sample Sample_P7367_1008 overall %Q30=77.8%, mean Q=34.5 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1008",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1009",
+      "message": "Sample Sample_P7367_1009 overall %Q30=77.7%, mean Q=34.48 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1009",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1010",
+      "message": "Sample Sample_P7367_1010 overall %Q30=78.0%, mean Q=34.55 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1010",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1011",
+      "message": "Sample Sample_P7367_1011 overall %Q30=75.3%, mean Q=33.84 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1011",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1012",
+      "message": "Sample Sample_P7367_1012 overall %Q30=77.8%, mean Q=34.5 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1012",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1013",
+      "message": "Sample Sample_P7367_1013 overall %Q30=78.9%, mean Q=34.8 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1013",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1014",
+      "message": "Sample Sample_P7367_1014 overall %Q30=76.7%, mean Q=34.23 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1014",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:4:Sample_P7367_1015",
+      "message": "Sample Sample_P7367_1015 overall %Q30=79.4%, mean Q=34.92 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:4:Sample_P7367_1015",
+      "message": "Marginal sample on defective Lane 4 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_WIDE_DEFECT",
+      "severity": "ESCALATE",
+      "scope": "lane:5",
+      "message": "Lane-wide defect suspected on Lane 5: 16/16 samples failed or warned on base quality.",
+      "sop_query": "lane-wide batch effect instrument reagent defect >= 50% samples escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1016",
+      "message": "Sample Sample_P7367_1016 overall %Q30=81.5%, mean Q=35.47 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1016",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1017",
+      "message": "Sample Sample_P7367_1017 overall %Q30=79.8%, mean Q=35.03 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1017",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1018",
+      "message": "Sample Sample_P7367_1018 overall %Q30=78.0%, mean Q=34.55 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1018",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1019",
+      "message": "Sample Sample_P7367_1019 overall %Q30=75.9%, mean Q=34.01 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1019",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_SEVERE_DROPOUT",
+      "severity": "FAIL",
+      "scope": "sample:5:Sample_P7367_1020",
+      "message": "Sample Sample_P7367_1020 yield (38,376 reads) is 0.1% of lane median (32,097,456; < 25% threshold).",
+      "sop_query": "severe dropout < 25% lane median read count fail",
+      "sop_citations": [
+        "SOP-NGS-042 §3.4",
+        "SOP-NGS-042 §3.3"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1020",
+      "message": "Sample Sample_P7367_1020 overall %Q30=80.4%, mean Q=35.17 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1020",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1021",
+      "message": "Sample Sample_P7367_1021 overall %Q30=76.7%, mean Q=34.21 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1021",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1022",
+      "message": "Sample Sample_P7367_1022 overall %Q30=78.7%, mean Q=34.74 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1022",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1023",
+      "message": "Sample Sample_P7367_1023 overall %Q30=78.4%, mean Q=34.68 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1023",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1024",
+      "message": "Sample Sample_P7367_1024 overall %Q30=77.9%, mean Q=34.51 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1024",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1025",
+      "message": "Sample Sample_P7367_1025 overall %Q30=78.9%, mean Q=34.82 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1025",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1026",
+      "message": "Sample Sample_P7367_1026 overall %Q30=81.9%, mean Q=35.58 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1026",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1027",
+      "message": "Sample Sample_P7367_1027 overall %Q30=77.7%, mean Q=34.47 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1027",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1028",
+      "message": "Sample Sample_P7367_1028 overall %Q30=78.8%, mean Q=34.76 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1028",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1029",
+      "message": "Sample Sample_P7367_1029 overall %Q30=77.2%, mean Q=34.35 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1029",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1030",
+      "message": "Sample Sample_P7367_1030 overall %Q30=77.8%, mean Q=34.52 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1030",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:5:Sample_P7367_1031",
+      "message": "Sample Sample_P7367_1031 overall %Q30=78.5%, mean Q=34.7 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:5:Sample_P7367_1031",
+      "message": "Marginal sample on defective Lane 5 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_WIDE_DEFECT",
+      "severity": "ESCALATE",
+      "scope": "lane:6",
+      "message": "Lane-wide defect suspected on Lane 6: 7/4 samples failed or warned on base quality.",
+      "sop_query": "lane-wide batch effect instrument reagent defect >= 50% samples escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:6:Sample_P6810_101",
+      "message": "Sample Sample_P6810_101 overall %Q30=83.7%, mean Q=35.91 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:6:Sample_P6810_101",
+      "message": "Read 2 %Q30 (75.3%) dropped 16.7 pts below Read 1 (92.0%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:6:Sample_P6810_101",
+      "message": "Marginal sample on defective Lane 6 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:6:Sample_P6810_102",
+      "message": "Read 2 %Q30 (81.0%) dropped 11.7 pts below Read 1 (92.8%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:6:Sample_P6810_103",
+      "message": "Sample Sample_P6810_103 overall %Q30=85.3%, mean Q=36.37 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:6:Sample_P6810_103",
+      "message": "Read 2 %Q30 (78.3%) dropped 14.0 pts below Read 1 (92.3%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:6:Sample_P6810_103",
+      "message": "Marginal sample on defective Lane 6 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:6:Sample_P6810_104",
+      "message": "Sample Sample_P6810_104 overall %Q30=84.6%, mean Q=36.15 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:6:Sample_P6810_104",
+      "message": "Read 2 %Q30 (77.0%) dropped 15.2 pts below Read 1 (92.2%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:6:Sample_P6810_104",
+      "message": "Marginal sample on defective Lane 6 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_WIDE_DEFECT",
+      "severity": "ESCALATE",
+      "scope": "lane:7",
+      "message": "Lane-wide defect suspected on Lane 7: 7/4 samples failed or warned on base quality.",
+      "sop_query": "lane-wide batch effect instrument reagent defect >= 50% samples escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:7:Sample_P6810_101",
+      "message": "Sample Sample_P6810_101 overall %Q30=82.7%, mean Q=35.63 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:7:Sample_P6810_101",
+      "message": "Read 2 %Q30 (75.3%) dropped 14.9 pts below Read 1 (90.2%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:7:Sample_P6810_101",
+      "message": "Marginal sample on defective Lane 7 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:7:Sample_P6810_102",
+      "message": "Read 2 %Q30 (80.8%) dropped 10.7 pts below Read 1 (91.5%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:7:Sample_P6810_103",
+      "message": "Sample Sample_P6810_103 overall %Q30=84.4%, mean Q=36.09 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:7:Sample_P6810_103",
+      "message": "Read 2 %Q30 (78.0%) dropped 12.8 pts below Read 1 (90.8%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:7:Sample_P6810_103",
+      "message": "Marginal sample on defective Lane 7 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "SAMPLE_Q30_WARN",
+      "severity": "WARN",
+      "scope": "sample:7:Sample_P6810_104",
+      "message": "Sample Sample_P6810_104 overall %Q30=83.7%, mean Q=35.91 (75%–84.9% band).",
+      "sop_query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §7.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "READ2_PHASING_DROP",
+      "severity": "ESCALATE",
+      "scope": "sample:7:Sample_P6810_104",
+      "message": "Read 2 %Q30 (76.9%) dropped 13.6 pts below Read 1 (90.5%; > 10 pt phasing threshold).",
+      "sop_query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+      "sop_citations": [
+        "SOP-NGS-042 §3.2",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    },
+    {
+      "code": "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+      "severity": "ESCALATE",
+      "scope": "sample:7:Sample_P6810_104",
+      "message": "Marginal sample on defective Lane 7 requires human approval before release.",
+      "sop_query": "defective lane marginal WARN sample human approval",
+      "sop_citations": [
+        "SOP-NGS-042 §5.1",
+        "SOP-NGS-042 §3.1"
+      ],
+      "details": {}
+    }
+  ],
+  "executive_summary": "Run `170303_ST-E00266_0192_BHGYKCALXX` (flowcell `HGYKCALXX`, 7 lane(s), 42 sample entry/entries) triaged as **ESCALATE**: 0/42 cleared for cross-site transfer, 1 failed, 41 escalated to a human bioinformatician, and 0 warning(s). Lane-wide instrument/reagent defect suspected on lane(s) 4, 5, 6, 7 (SOP-NGS-042 §5.1); marginal samples on affected lanes are held from automated release.",
+  "human_action_items": [
+    "Review Lane 4 (Lane-wide defect suspected on Lane 4: 15/15 samples failed or warned on base quality.) [SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Review Lane 5 (Lane-wide defect suspected on Lane 5: 16/16 samples failed or warned on base quality.) [SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Review Lane 6 (Lane-wide defect suspected on Lane 6: 7/4 samples failed or warned on base quality.) [SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Review Lane 7 (Lane-wide defect suspected on Lane 7: 7/4 samples failed or warned on base quality.) [SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P6406_401` (Lane 1): Sample Sample_P6406_401 overall %Q30=85.4%, mean Q=36.42 (75%–84.9% band).; Read 2 %Q30 (78.4%) dropped 13.9 pts below Read 1 (92.3%; > 10 pt phasing threshold). [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P6406_402` (Lane 2): Sample Sample_P6406_402 overall %Q30=84.1%, mean Q=36.07 (75%–84.9% band).; Read 2 %Q30 (75.4%) dropped 17.4 pts below Read 1 (92.8%; > 10 pt phasing threshold). [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P6406_303` (Lane 3): Sample Sample_P6406_303 overall %Q30=85.7%, mean Q=36.47 (75%–84.9% band).; Read 2 %Q30 (78.5%) dropped 14.3 pts below Read 1 (92.8%; > 10 pt phasing threshold). [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P7367_1001` (Lane 4): Sample Sample_P7367_1001 overall %Q30=78.2%, mean Q=34.6 (75%–84.9% band).; Marginal sample on defective Lane 4 requires human approval before release. [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P7367_1002` (Lane 4): Sample Sample_P7367_1002 overall %Q30=77.3%, mean Q=34.36 (75%–84.9% band).; Marginal sample on defective Lane 4 requires human approval before release. [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P7367_1003` (Lane 4): Sample Sample_P7367_1003 overall %Q30=76.3%, mean Q=34.13 (75%–84.9% band).; Marginal sample on defective Lane 4 requires human approval before release. [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P7367_1004` (Lane 4): Sample Sample_P7367_1004 overall %Q30=75.2%, mean Q=33.83 (75%–84.9% band).; Marginal sample on defective Lane 4 requires human approval before release. [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P7367_1005` (Lane 4): Sample Sample_P7367_1005 overall %Q30=79.0%, mean Q=34.83 (75%–84.9% band).; Marginal sample on defective Lane 4 requires human approval before release. [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P7367_1006` (Lane 4): Sample Sample_P7367_1006 overall %Q30=77.9%, mean Q=34.53 (75%–84.9% band).; Marginal sample on defective Lane 4 requires human approval before release. [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P7367_1007` (Lane 4): Sample Sample_P7367_1007 overall %Q30=77.1%, mean Q=34.32 (75%–84.9% band).; Marginal sample on defective Lane 4 requires human approval before release. [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §5.1, SOP-NGS-042 §7.1].",
+    "Sign off on sample `Sample_P7367_1008` (Lane 4): Sample Sample_P7367_1008 overall %Q30=77.8%, mean Q=34.5 (75%–84.9% band).; Marginal sample on defective Lane 4 requires human approval before release. [SOP-NGS-042 §3.1, SOP-NGS-042 §3.2, SOP-NGS-042 §5.1, SOP-NGS-042 §7.1]."
+  ],
+  "tool_trace": [
+    {
+      "tool_name": "parse_run_qc",
+      "arguments": {
+        "run_id": "170303_ST-E00266_0192_BHGYKCALXX"
+      },
+      "duration_ms": 0.003,
+      "summary": "Loaded 7 lane(s), 42 sample entry/entries, 0 run parse error(s)."
+    },
+    {
+      "tool_name": "evaluate_qc_rules",
+      "arguments": {
+        "naive_mode": false
+      },
+      "duration_ms": 13.298,
+      "summary": "Produced 93 finding(s) across 7 lane(s) and 42 sample(s)."
+    },
+    {
+      "tool_name": "search_sop",
+      "arguments": {
+        "query": "sample %Q30 75% 84.9% mean Q >= 30 conditional release warn",
+        "top_k": 2
+      },
+      "duration_ms": 0.159,
+      "summary": "Retrieved SOP-NGS-042 §3.2, SOP-NGS-042 §7.1."
+    },
+    {
+      "tool_name": "search_sop",
+      "arguments": {
+        "query": "Read 2 phasing drop 10 percentage points fluidics escalate",
+        "top_k": 2
+      },
+      "duration_ms": 0.155,
+      "summary": "Retrieved SOP-NGS-042 §3.2, SOP-NGS-042 §3.1."
+    },
+    {
+      "tool_name": "search_sop",
+      "arguments": {
+        "query": "lane-wide batch effect instrument reagent defect >= 50% samples escalate",
+        "top_k": 2
+      },
+      "duration_ms": 0.161,
+      "summary": "Retrieved SOP-NGS-042 §5.1, SOP-NGS-042 §7.1."
+    },
+    {
+      "tool_name": "search_sop",
+      "arguments": {
+        "query": "defective lane marginal WARN sample human approval",
+        "top_k": 2
+      },
+      "duration_ms": 0.144,
+      "summary": "Retrieved SOP-NGS-042 §5.1, SOP-NGS-042 §3.1."
+    },
+    {
+      "tool_name": "search_sop",
+      "arguments": {
+        "query": "severe dropout < 25% lane median read count fail",
+        "top_k": 2
+      },
+      "duration_ms": 0.147,
+      "summary": "Retrieved SOP-NGS-042 §3.4, SOP-NGS-042 §3.3."
+    },
+    {
+      "tool_name": "emit_manifests",
+      "arguments": {
+        "out_dir": "examples/hiseqx_run_c_output"
+      },
+      "duration_ms": 0.751,
+      "summary": "Wrote transfer_manifest.csv, quarantine_manifest.csv, triage_report.md, triage_result.json."
+    }
+  ],
+  "telemetry": {
+    "mode": "offline_deterministic",
+    "total_latency_ms": 14.147,
+    "tool_calls": 8,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "estimated_cost_usd": 0.0,
+    "escalation_rate": 0.9762,
+    "transfer_rate": 0.0
+  }
+}
