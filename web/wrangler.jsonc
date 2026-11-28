@@ -1,0 +1,13 @@
+{
+  "name": "qc-triage-demo",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    {
+      "pattern": "qc-triage.5x5x5x5.dev",
+      "custom_domain": true
+    }
+  ]
+}
