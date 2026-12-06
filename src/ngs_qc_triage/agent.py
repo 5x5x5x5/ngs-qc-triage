@@ -6,7 +6,6 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import Any
 
 import httpx
 
@@ -24,45 +23,6 @@ from ngs_qc_triage.models import (
 from ngs_qc_triage.parsers import load_run_directory
 from ngs_qc_triage.rules import SEVERITY_RANK, evaluate_run_deterministic
 from ngs_qc_triage.sop_rag import SOPRetriever
-
-# Tool schema registry shared with LLM tool-calling and MCP server descriptions
-TOOL_SCHEMAS: list[dict[str, Any]] = [
-    {
-        "type": "function",
-        "function": {
-            "name": "parse_run_qc",
-            "description": "Parse Illumina bcl2fastq Stats.json and FastQC outputs from a sequencing run directory.",
-            "parameters": {
-                "type": "object",
-                "properties": {"run_dir": {"type": "string"}},
-                "required": ["run_dir"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "evaluate_qc_rules",
-            "description": "Run deterministic SOP-NGS-042 threshold, dropout, biological-exception, and lane-coherence checks.",
-            "parameters": {"type": "object", "properties": {}},
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "search_sop",
-            "description": "Retrieve verbatim SOP-NGS-042 clauses and section citations for a specific QC condition.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "query": {"type": "string"},
-                    "top_k": {"type": "integer", "default": 2},
-                },
-                "required": ["query"],
-            },
-        },
-    },
-]
 
 # Approximate per-1M-token USD pricing for telemetry estimates (configurable)
 MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
@@ -156,8 +116,12 @@ class NGSTriageAgent:
         self.retriever = retriever or SOPRetriever.default()
         self.llm_mode = llm_mode
         self.model = model
-        self.api_base_url = api_base_url or os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
+        self.api_base_url = api_base_url or os.environ.get("OPENAI_BASE_URL")
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY")
+        # Local OpenAI-compatible servers (llama-server etc.) need a base URL but no key.
+        if llm_mode == "openai_compat" and not (self.api_key or self.api_base_url):
+            raise ValueError("--llm-mode openai_compat needs OPENAI_API_KEY or OPENAI_BASE_URL (keyless local server).")
+        self.api_base_url = self.api_base_url or "https://api.openai.com/v1"
 
     def _optional_llm_executive_summary(
         self,
@@ -168,7 +132,7 @@ class NGSTriageAgent:
         fallback_summary: str,
     ) -> tuple[str, int, int]:
         """Use an OpenAI-compatible LLM to synthesize a concise narrative strictly grounded in tool outputs."""
-        if self.llm_mode != "openai_compat" or not self.api_key:
+        if self.llm_mode != "openai_compat":
             return fallback_summary, 0, 0
 
         payload_data = {
@@ -203,7 +167,7 @@ class NGSTriageAgent:
         try:
             resp = httpx.post(
                 f"{self.api_base_url.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {self.api_key}"},
+                headers={"Authorization": f"Bearer {self.api_key}"} if self.api_key else {},
                 json={"model": self.model, "messages": messages, "temperature": 0.1, "max_tokens": 300},
                 timeout=20.0,
             )
@@ -275,7 +239,7 @@ class NGSTriageAgent:
         out_toks = 0
         summary = det_summary
         mode_label = "naive_rules" if naive_mode else "offline_deterministic"
-        if not naive_mode and self.llm_mode == "openai_compat" and self.api_key:
+        if not naive_mode and self.llm_mode == "openai_compat":
             t_llm = time.perf_counter()
             summary, in_toks, out_toks = self._optional_llm_executive_summary(
                 run, overall, sample_decisions, sop_context, det_summary

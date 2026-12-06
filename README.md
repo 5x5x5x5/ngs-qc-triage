@@ -18,8 +18,8 @@ Part of **Automate My Old Jobs — Stop 4 (Bioinformatics Software Engineer, Q²
 
 1. **Deterministic Parsers & Rule Engine (`parsers.py`, `rules.py`):** Reads real Illumina `bcl2fastq` `Stats.json` and `FastQC` archives. Arithmetic, `%PF`, `%Q30`, Read 2 phasing drops, lane medians, and lane-wide defect detection run in pure Python—never delegated to an LLM.
 2. **SOP Retrieval (`sop_rag.py`):** Hybrid BM25 + character n-gram retriever over [`data/sops/SOP-NGS-042-qc-and-transfer.md`](data/sops/SOP-NGS-042-qc-and-transfer.md), returning verbatim clauses and exact section IDs (`SOP-NGS-042 §3.1`–`§7.1`).
-3. **Tool-Using Triage Agent (`agent.py`):** Executes the structured tool trace (`parse_run_qc` → `evaluate_qc_rules` → `search_sop` → `emit_manifests`), records wall-clock latency, tool calls, token/cost estimates, and escalation rate. Runs keyless in `offline` mode by default or uses any OpenAI-compatible endpoint (`--llm-mode openai_compat`) for grounded narrative synthesis.
-4. **MCP Server (`mcp_server.py`):** Exposes `inspect_run_qc`, `search_sop`, and `triage_sequencing_run` over the Model Context Protocol (`FastMCP`) so agent clients can inspect runs interactively.
+3. **Triage Pipeline (`agent.py`):** Runs a fixed, deterministic sequence (`parse_run_qc` → `evaluate_qc_rules` → `search_sop` → `emit_manifests`) and records wall-clock latency, step counts, token/cost estimates, and escalation rate. No LLM picks the steps or touches a decision. It runs keyless in `offline` mode by default; `--llm-mode openai_compat` asks an OpenAI-compatible endpoint to rewrite the executive summary only. Set `OPENAI_API_KEY`, or `OPENAI_BASE_URL` alone for a keyless local server such as `llama-server`.
+4. **MCP Server (`mcp_server.py`):** Exposes `inspect_run_qc`, `search_sop`, and `triage_sequencing_run` over the Model Context Protocol (`MCPServer` from the `mcp` SDK) so agent clients can inspect runs interactively.
 
 ## Benchmark: Naive Thresholds vs. SOP-RAG Tool Agent
 
@@ -39,6 +39,8 @@ Evaluated across **12 scenarios (45 samples)** combining real MIT-licensed Illum
 - **False-PASS (6 critical errors):** Released human WGS with GC contamination (`§4.3`), a 14-point Read 2 phasing drop masked by 86% overall Q30 (`§3.2`), a lane with 26.5% undetermined reads (`§3.3`), a marginal `WARN` sample sitting on a defective lane (`§5.1`), and a truncated FastQC file (`§6.1`).
 - **False-Quarantine (2 errors):** Failed valid `targeted_panel` and `amplicon` samples for expected FastQC `Sequence Duplication Levels` flags (`§4.2`).
 
+**How to read these numbers:** the naive baseline is the same rule engine with its SOP-aware checks switched off (`naive_mode=True`), and 8 of the 12 scenarios are synthetic edge cases written alongside the rules. The table shows that the rules implement the SOP cases they were written for and what a threshold-only script misses; it is not an independent accuracy estimate. Each rule also names its own SOP section, so citation recall measures rule-to-clause wiring more than retrieval quality.
+
 ### Real Public Runs Included
 
 Sample outputs generated directly from real `MultiQC/test-data` Illumina runs:
@@ -50,7 +52,8 @@ Sample outputs generated directly from real `MultiQC/test-data` Illumina runs:
 
 1. **Upstream LIMS metadata errors:** If a lab mislabels a PCR-overamplified WGS sample as `targeted_panel` in `run_metadata.json`, the agent trusts the metadata and applies the `§4.2` duplication exemption.
 2. **QC-invisible sample swaps:** If two human libraries with identical quality metrics are swapped on the plate, `Stats.json` and `FastQC` look clean—detecting swaps requires downstream alignment, sex-chromosome checks, or SNP fingerprinting.
-3. **Novel failure modes outside `SOP-NGS-042`:** Unusual tile-edge optical artifacts or subtle adapter bleed below FastQC's fail threshold are only caught when humans inspect plots or downstream alignment metrics.
+3. **Lane-defect check does not compare lanes:** `§5.1` asks for a defect call only when other lanes on the flowcell pass cleanly. The engine flags any lane with `>= 50%` degraded samples, so a run that is bad everywhere reports every lane as a lane-wide defect (it still escalates, which is the safe direction).
+4. **Novel failure modes outside `SOP-NGS-042`:** Unusual tile-edge optical artifacts or subtle adapter bleed below FastQC's fail threshold are only caught when humans inspect plots or downstream alignment metrics.
 
 ## Build Time
 

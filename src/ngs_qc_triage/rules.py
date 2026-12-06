@@ -313,6 +313,18 @@ def evaluate_run_deterministic(
                                 sop_citations=_cite(retriever, "Adapter Content fail low Q30", "§4.1"),
                             )
                         )
+                    elif not naive_mode and any(f.code == "SAMPLE_Q30_WARN" for f in s_flags):
+                        # §3.2: a WARN-band sample is only conditionally releasable with no adapter failure
+                        s_flags.append(
+                            Finding(
+                                code="FASTQC_ADAPTER_BLOCKS_CONDITIONAL_RELEASE",
+                                severity=Decision.ESCALATE,
+                                scope=scope_s,
+                                message="FastQC Adapter Content failed on a sample in the %Q30 warning band (not eligible for conditional release).",
+                                sop_query="conditional release no adapter failure otherwise escalate",
+                                sop_citations=_cite(retriever, "conditional release no adapter failure escalate", "§3.2"),
+                            )
+                        )
                     else:
                         s_flags.append(
                             Finding(
