@@ -45,7 +45,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "triage":
-        agent = NGSTriageAgent(llm_mode=args.llm_mode, model=args.model)
+        try:
+            agent = NGSTriageAgent(llm_mode=args.llm_mode, model=args.model)
+        except ValueError as exc:
+            parser.error(str(exc))
         result = agent.triage_directory(args.run_dir, out_dir=args.out)
         if args.json:
             print(result.model_dump_json(indent=2))

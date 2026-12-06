@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import httpx
+import pytest
+
 from evals.benchmark import build_benchmark_suite, evaluate_system
 from ngs_qc_triage.agent import NGSTriageAgent
 from ngs_qc_triage.cli import main as cli_main
 from ngs_qc_triage.mcp_server import inspect_run_qc, search_sop, triage_sequencing_run
-from ngs_qc_triage.models import Decision
+from ngs_qc_triage.models import Decision, FastQCReport, LaneQC, ReadMetric, RunQC, SampleQC
 from ngs_qc_triage.parsers import load_run_directory, parse_fastqc_file, parse_fastqc_text
 from ngs_qc_triage.sop_rag import SOPRetriever
 
@@ -92,3 +95,42 @@ def test_mcp_server_tools() -> None:
 def test_cli_entrypoints(tmp_path: Path) -> None:
     assert cli_main(["sop", "undetermined reads 20%"]) == 0
     assert cli_main(["triage", str(PUBLIC / "illumina_real_run_a"), "--out", str(tmp_path)]) == 0
+
+
+def _one_sample_run(q30_fraction: float) -> RunQC:
+    read = ReadMetric(read_number=1, yield_bases=1000, yield_q30=int(1000 * q30_fraction), quality_score_sum=33_000)
+    fastqc = FastQCReport(filename="S1.txt", sample_id="S1", module_statuses={"Adapter Content": "fail"})
+    sample = SampleQC(sample_id="S1", sample_name="S1", lane=1, number_reads=10, read_metrics=[read], fastqc=fastqc)
+    return RunQC(run_id="r", lanes=[LaneQC(lane_number=1, samples=[sample])])
+
+
+def test_adapter_failure_blocks_conditional_release() -> None:
+    """SOP §3.2: a %Q30 warning-band sample with an adapter failure escalates instead of releasing."""
+    agent = NGSTriageAgent()
+    marginal = agent.triage_run_object(_one_sample_run(0.82)).sample_decisions[0]
+    assert marginal.decision == Decision.ESCALATE
+    assert not marginal.release_for_transfer
+
+    clean = agent.triage_run_object(_one_sample_run(0.90)).sample_decisions[0]
+    assert clean.decision == Decision.WARN
+    assert clean.release_for_transfer
+
+
+def test_llm_mode_works_keyless_against_local_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    with pytest.raises(ValueError):
+        NGSTriageAgent(llm_mode="openai_compat")
+
+    seen: dict[str, object] = {}
+
+    def fake_post(url: str, **kwargs: object) -> httpx.Response:
+        seen.update(url=url, headers=kwargs["headers"])
+        body = {"choices": [{"message": {"content": "LLM summary"}}], "usage": {}}
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    agent = NGSTriageAgent(llm_mode="openai_compat", api_base_url="http://localhost:8080/v1")
+    result = agent.triage_run_object(_one_sample_run(0.90))
+    assert result.executive_summary == "LLM summary"
+    assert seen == {"url": "http://localhost:8080/v1/chat/completions", "headers": {}}
