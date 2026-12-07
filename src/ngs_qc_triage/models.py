@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 from typing import Any
 
@@ -110,6 +111,8 @@ class LaneQC(BaseModel):
 
 
 class RunQC(BaseModel):
+    instrument: str | None = None
+    source_format: str | None = None
     run_id: str
     flowcell: str = "UNKNOWN"
     site: str = "satellite_lab"
@@ -117,6 +120,16 @@ class RunQC(BaseModel):
     lanes: list[LaneQC] = Field(default_factory=list)
     parse_errors: list[str] = Field(default_factory=list)
     source_files: list[str] = Field(default_factory=list)
+
+    @property
+    def platform(self) -> str | None:
+        parts = self.run_id.split("_")
+        instrument = self.instrument or (parts[1] if len(parts) >= 3 else "")
+        if re.fullmatch(r"LH[0-9]+", instrument):
+            return "NovaSeq X Series"
+        if re.fullmatch(r"A[0-9]+", instrument):
+            return "NovaSeq 6000"
+        return None
 
 
 class SOPChunk(BaseModel):
@@ -183,6 +196,7 @@ class TelemetryRecord(BaseModel):
 
 
 class RunTriageResult(BaseModel):
+    platform: str | None = None
     run_id: str
     flowcell: str
     site: str

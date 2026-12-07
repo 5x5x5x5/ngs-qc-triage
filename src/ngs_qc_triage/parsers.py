@@ -8,6 +8,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from ngs_qc_triage.bcl_convert import DEMUX, QUALITY, UNKNOWN, load_bcl_convert
 from ngs_qc_triage.models import (
     AssayType,
     FastQCReport,
@@ -252,13 +253,14 @@ def parse_bcl2fastq_stats(
 
 
 def load_run_directory(run_dir: Path) -> RunQC:
-    """Load an NGS run directory containing Stats.json, FastQC files, and optional run_metadata.json."""
+    """Load an NGS run directory containing bcl2fastq, BCL Convert or FastQC outputs."""
     meta_path = run_dir / "run_metadata.json"
     default_assay = AssayType.WGS
     sample_assays: dict[str, AssayType] = {}
     site = "satellite_lab"
     fastqc_map: dict[str, str] = {}
 
+    meta = {}
     if meta_path.exists():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         site = str(meta.get("site", site))
@@ -268,6 +270,16 @@ def load_run_directory(run_dir: Path) -> RunQC:
         fastqc_map = dict(meta.get("fastqc_files", {}))
 
     stats_path = run_dir / "Stats.json"
+    if not stats_path.exists():
+        stats_path = run_dir / "Stats" / "Stats.json"
+    reports = next(
+        (
+            d
+            for d in (run_dir, run_dir / "Reports")
+            if any((d / name).exists() for name in (DEMUX, QUALITY, UNKNOWN))
+        ),
+        None,
+    )
     if stats_path.exists():
         run = parse_bcl2fastq_stats(
             stats_path,
@@ -275,6 +287,14 @@ def load_run_directory(run_dir: Path) -> RunQC:
             sample_assays=sample_assays,
             site=site,
         )
+    elif reports is not None:
+        run = RunQC(
+            run_id=run_dir.name,
+            site=site,
+            default_assay_type=default_assay,
+            source_format="bcl_convert",
+        )
+        load_bcl_convert(reports, run, sample_assays, meta.get("lane_cluster_counts", {}))
     else:
         # FastQC-only run directory
         run = RunQC(
@@ -319,9 +339,13 @@ def load_run_directory(run_dir: Path) -> RunQC:
                     sample_name=fq.sample_id,
                     lane=run.lanes[0].lane_number,
                     assay_type=assay,
+                    parse_errors=(["Sample absent from demultiplexing report"]
+                                  if run.source_format == "bcl_convert" else []),
                     number_reads=fq.total_sequences or 0,
                     fastqc=fq,
                 )
             )
 
+    if not run.source_files and not run.parse_errors:
+        run.parse_errors.append("No supported sequencing QC files found in the input directory.")
     return run

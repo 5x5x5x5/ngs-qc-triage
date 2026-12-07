@@ -91,6 +91,7 @@ def render_triage_report_md(result: RunTriageResult) -> str:
     lines = [
         f"# NGS QC Triage Report — `{result.run_id}`",
         "",
+        *([f"- **Platform:** {result.platform}"] if result.platform else []),
         f"- **Flowcell:** `{result.flowcell}`",
         f"- **Site:** `{result.site}`",
         f"- **Overall Decision:** **{result.overall_decision.value}**",
