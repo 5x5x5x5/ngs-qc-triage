@@ -64,11 +64,12 @@ Done:
 - static text carries its Chinese in a `data-zh` attribute; `setLang()` swaps `innerHTML`
 - dynamic headline, summary, YES/NO and defaults go through `t(en, zh)`
 - decision badges keep the English code and add a Chinese gloss (通过 / 警告 / 不合格 / 人工复核)
-- per-sample reasons and preset titles stay English on purpose; a short Chinese note says so
+- per-sample reasons and preset titles stay English on purpose; a short Chinese note explains the English reasons
+- the page title, assay selector, and live sample count follow the selected language
+- on HTTP(S), switching language updates the URL while preserving other query parameters and the fragment
+- verified in headless Chromium over local HTTP: direct Chinese link, both toggle directions, preset selection, reload, upload of the 25-sample run A, and identical CSV downloads in both languages
 
 Not done:
-- **Never opened in a browser.** Only `node --check` on the script passed. Click the toggle both
-  ways and load `?lang=zh` before merging.
 - **The Chinese was written by a model and not reviewed by a native speaker.** Terms most worth
   checking: 分诊 (triage), 测序批次 (run), 流动槽 (flowcell), 未识别序列 (undetermined reads),
   读段数 (reads), 申办方 (sponsor), 实验类型 (assay type).

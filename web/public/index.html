@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NGS QC Triage — Interactive Demo (SOP-NGS-042)</title>
+<title data-zh="NGS 测序质控分诊互动演示（SOP-NGS-042）">NGS QC Triage — Interactive Demo (SOP-NGS-042)</title>
 <meta name="description" content="Interactive sequencing-run QC triage demo: drop an Illumina bcl2fastq Stats.json or FastQC file, or explore real public runs with SOP-NGS-042 citations and transfer manifests.">
 <style>
   :root {
@@ -99,11 +99,11 @@
       <div class="row-actions">
         <label for="assay-select" style="font-size:0.84rem;color:var(--muted);" data-zh="实验类型：">Assay type:</label>
         <select id="assay-select">
-          <option value="wgs">WGS (Shotgun)</option>
-          <option value="wes">WES</option>
-          <option value="targeted_panel">Targeted Panel (§4.2)</option>
-          <option value="amplicon">Amplicon (§4.2)</option>
-          <option value="rna_seq">RNA-Seq (§4.2)</option>
+          <option value="wgs" data-zh="全基因组测序（WGS，鸟枪法）">WGS (Shotgun)</option>
+          <option value="wes" data-zh="全外显子组测序（WES）">WES</option>
+          <option value="targeted_panel" data-zh="靶向面板（§4.2）">Targeted Panel (§4.2)</option>
+          <option value="amplicon" data-zh="扩增子（§4.2）">Amplicon (§4.2)</option>
+          <option value="rna_seq" data-zh="转录组测序（RNA-Seq，§4.2）">RNA-Seq (§4.2)</option>
         </select>
         <button class="action primary" id="dl-transfer" data-zh="下载 transfer_manifest.csv">Download transfer_manifest.csv</button>
         <button class="action" id="dl-quarantine" data-zh="下载 quarantine_manifest.csv">Download quarantine_manifest.csv</button>
@@ -356,7 +356,10 @@ function render(res) {
   const total = res.sampleResults.length;
   const esc = res.sampleResults.filter(s => s.dec === "ESCALATE").length;
   document.getElementById("live-latency").textContent = `${res.elapsed.toFixed(2)} ms`;
-  document.getElementById("live-latency-sub").textContent = `in-browser eval · ${total} samples · $0.00/1k`;
+  document.getElementById("live-latency-sub").textContent = t(
+    `in-browser eval · ${total} samples · $0.00/1k`,
+    `浏览器本地运行 · ${total} 个样本 · 每千次运行 $0.00`
+  );
   document.getElementById("run-meta").textContent = t(`Run ${res.run_id} · Flowcell ${res.flowcell}`, `测序批次 ${res.run_id} · 流动槽 ${res.flowcell}`);
   document.getElementById("run-headline").textContent = t(`${released}/${total} samples cleared for transfer · ${total - released} quarantined (${esc} escalated)`, `${released}/${total} 个样本可传输 · ${total - released} 个隔离（其中 ${esc} 个需人工复核）`);
   document.getElementById("run-summary").textContent = res.overall === "PASS"
@@ -486,7 +489,15 @@ dz.ondragleave = () => dz.classList.remove("drag");
 dz.ondrop = e => { e.preventDefault(); dz.classList.remove("drag"); if (e.dataTransfer.files[0]) handleUploadedFile(e.dataTransfer.files[0]); };
 
 render(triageRun(PRESETS[2].run));
-document.getElementById("lang-toggle").onclick = () => setLang(t("zh", "en"));
+document.getElementById("lang-toggle").onclick = () => {
+  setLang(t("zh", "en"));
+  const url = new URL(location.href);
+  if (url.protocol === "http:" || url.protocol === "https:") {
+    if (lang === "zh") url.searchParams.set("lang", "zh");
+    else url.searchParams.delete("lang");
+    history.replaceState(history.state, "", url);
+  }
+};
 if (new URLSearchParams(location.search).get("lang") === "zh") setLang("zh");
 </script>
 </body>
