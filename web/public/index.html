@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NGS QC Triage — Interactive Demo (SOP-NGS-042)</title>
+<title data-zh="NGS 测序质控分诊互动演示（SOP-NGS-042）">NGS QC Triage — Interactive Demo (SOP-NGS-042)</title>
 <meta name="description" content="Interactive sequencing-run QC triage demo: drop an Illumina bcl2fastq Stats.json or FastQC file, or explore real public runs with SOP-NGS-042 citations and transfer manifests.">
 <style>
   :root {
@@ -58,6 +58,8 @@
   .cite { display: inline-block; font-size: 0.75rem; background: #eef2ff; color: #3730a3; padding: 0.1rem 0.4rem; border-radius: 4px; margin: 0.1rem 0.2rem 0.1rem 0; font-family: ui-monospace, monospace; }
   ul.actions { margin: 0.5rem 0 0; padding-left: 1.2rem; }
   ul.actions li { margin-bottom: 0.3rem; }
+  .zh-note { margin: 0 0 0.6rem; font-size: 0.82rem; color: var(--muted); }
+  .zh-note:empty { display: none; }
   footer { margin-top: 2rem; font-size: 0.84rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1rem; }
 </style>
 </head>
@@ -65,45 +67,46 @@
 <div class="wrap">
   <header>
     <div>
-      <h1>NGS QC Triage — Satellite Lab to Transfer Manifest</h1>
-      <p>Stop 4 of <em>Automate My Old Jobs</em> (Bioinformatics, Q² Solutions / Q² Genomics). Deterministic SOP-NGS-042 engine + SOP citation retrieval.</p>
+      <h1 data-zh="NGS 测序质控分诊：从卫星实验室到传输清单">NGS QC Triage — Satellite Lab to Transfer Manifest</h1>
+      <p data-zh="《把我的老工作自动化》第 4 站（生物信息学，Q² Solutions / Q² Genomics，北京卫星实验室）。基于 SOP-NGS-042 的确定性规则引擎，附 SOP 条款引用检索。">Stop 4 of <em>Automate My Old Jobs</em> (Bioinformatics, Q² Solutions / Q² Genomics). Deterministic SOP-NGS-042 engine + SOP citation retrieval.</p>
     </div>
     <div class="links">
-      <a href="https://danielsiegle.com/old-jobs/">← Tour Hub</a>
-      <a href="https://github.com/5x5x5x5/ngs-qc-triage">GitHub Repo</a>
+      <a href="https://danielsiegle.com/old-jobs/" data-zh="← 返回总览">← Tour Hub</a>
+      <a href="https://github.com/5x5x5x5/ngs-qc-triage" data-zh="GitHub 仓库">GitHub Repo</a>
+      <button class="action" id="lang-toggle" lang="zh-Hans" style="margin-left:1rem;">中文</button>
     </div>
   </header>
 
   <section class="ops-strip" aria-label="Operations and Benchmark Telemetry">
-    <div class="stat"><div class="k">Benchmark Accuracy</div><div class="v">100.0%</div><div class="s">12 scenarios · 45 samples vs 82.2% naive</div></div>
-    <div class="stat"><div class="k">Critical False-PASS</div><div class="v">0.0%</div><div class="s">0/45 (naive baseline: 6 / 13.3%)</div></div>
-    <div class="stat"><div class="k">SOP Citation Recall</div><div class="v">100.0%</div><div class="s">Verbatim SOP-NGS-042 §3.1–§7.1</div></div>
-    <div class="stat"><div class="k">Offline Latency</div><div class="v" id="live-latency">0.52 ms</div><div class="s" id="live-latency-sub">p50 · 3.98 ms p95 · $0.00/1k runs</div></div>
+    <div class="stat"><div class="k" data-zh="基准测试准确率">Benchmark Accuracy</div><div class="v">100.0%</div><div class="s" data-zh="12 个场景 · 45 个样本（简单阈值法为 82.2%）">12 scenarios · 45 samples vs 82.2% naive</div></div>
+    <div class="stat"><div class="k" data-zh="严重误放行">Critical False-PASS</div><div class="v">0.0%</div><div class="s" data-zh="0/45（简单阈值基线：6 例 / 13.3%）">0/45 (naive baseline: 6 / 13.3%)</div></div>
+    <div class="stat"><div class="k" data-zh="SOP 引用召回率">SOP Citation Recall</div><div class="v">100.0%</div><div class="s" data-zh="逐字引用 SOP-NGS-042 §3.1–§7.1">Verbatim SOP-NGS-042 §3.1–§7.1</div></div>
+    <div class="stat"><div class="k" data-zh="离线延迟">Offline Latency</div><div class="v" id="live-latency">0.52 ms</div><div class="s" id="live-latency-sub">p50 · 3.98 ms p95 · $0.00/1k runs</div></div>
   </section>
 
   <section class="controls">
     <div class="panel">
-      <h2>1. Inspect Real Public Illumina Runs &amp; Edge Cases</h2>
+      <h2 data-zh="1. 查看真实的公开 Illumina 测序批次与边界案例">1. Inspect Real Public Illumina Runs &amp; Edge Cases</h2>
       <div class="preset-grid" id="preset-grid"></div>
     </div>
     <div class="panel">
-      <h2>2. Or Drop Your Own QC File (Client-Side)</h2>
+      <h2 data-zh="2. 或上传你自己的质控文件（仅在浏览器本地处理）">2. Or Drop Your Own QC File (Client-Side)</h2>
       <label class="dropzone" id="dropzone">
         <input type="file" id="file-input" accept=".json,.txt">
-        <strong>Drop <code>Stats.json</code> (Illumina bcl2fastq) or <code>fastqc_data.txt</code></strong><br>
-        <span>Runs locally in your browser — no data leaves your machine.</span>
+        <strong data-zh="拖入 <code>Stats.json</code>（Illumina bcl2fastq）或 <code>fastqc_data.txt</code>">Drop <code>Stats.json</code> (Illumina bcl2fastq) or <code>fastqc_data.txt</code></strong><br>
+        <span data-zh="仅在浏览器本地运行，数据不会离开你的电脑。">Runs locally in your browser — no data leaves your machine.</span>
       </label>
       <div class="row-actions">
-        <label for="assay-select" style="font-size:0.84rem;color:var(--muted);">Assay type:</label>
+        <label for="assay-select" style="font-size:0.84rem;color:var(--muted);" data-zh="实验类型：">Assay type:</label>
         <select id="assay-select">
-          <option value="wgs">WGS (Shotgun)</option>
-          <option value="wes">WES</option>
-          <option value="targeted_panel">Targeted Panel (§4.2)</option>
-          <option value="amplicon">Amplicon (§4.2)</option>
-          <option value="rna_seq">RNA-Seq (§4.2)</option>
+          <option value="wgs" data-zh="全基因组测序（WGS，鸟枪法）">WGS (Shotgun)</option>
+          <option value="wes" data-zh="全外显子组测序（WES）">WES</option>
+          <option value="targeted_panel" data-zh="靶向面板（§4.2）">Targeted Panel (§4.2)</option>
+          <option value="amplicon" data-zh="扩增子（§4.2）">Amplicon (§4.2)</option>
+          <option value="rna_seq" data-zh="转录组测序（RNA-Seq，§4.2）">RNA-Seq (§4.2)</option>
         </select>
-        <button class="action primary" id="dl-transfer">Download transfer_manifest.csv</button>
-        <button class="action" id="dl-quarantine">Download quarantine_manifest.csv</button>
+        <button class="action primary" id="dl-transfer" data-zh="下载 transfer_manifest.csv">Download transfer_manifest.csv</button>
+        <button class="action" id="dl-quarantine" data-zh="下载 quarantine_manifest.csv">Download quarantine_manifest.csv</button>
       </div>
     </div>
   </section>
@@ -119,20 +122,22 @@
     </div>
 
     <div class="panel" id="human-panel" style="margin-bottom:1.25rem;display:none;">
-      <h2>Human Bioinformatician Action Items (Stays Human — SOP-NGS-042 §7.1)</h2>
+      <h2 data-zh="需人工处理的事项（由生物信息分析人员负责，SOP-NGS-042 §7.1）">Human Bioinformatician Action Items (Stays Human — SOP-NGS-042 §7.1)</h2>
       <ul class="actions" id="human-actions"></ul>
     </div>
 
+    <p class="zh-note" data-zh="判定原因为系统原文输出，保留英文。"></p>
+
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Lane</th><th>%PF</th><th>Undetermined %</th><th>Lane Defect?</th><th>Decision</th><th>SOP Citations &amp; Reasons</th></tr></thead>
+        <thead><tr><th data-zh="泳道">Lane</th><th>%PF</th><th data-zh="未识别序列 %">Undetermined %</th><th data-zh="泳道缺陷？">Lane Defect?</th><th data-zh="判定">Decision</th><th data-zh="SOP 引用与原因">SOP Citations &amp; Reasons</th></tr></thead>
         <tbody id="lane-tbody"></tbody>
       </table>
     </div>
 
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Lane</th><th>Sample</th><th>Assay</th><th>Reads</th><th>%Q30</th><th>Decision</th><th>Transfer?</th><th>SOP Citations &amp; Rationale</th></tr></thead>
+        <thead><tr><th data-zh="泳道">Lane</th><th data-zh="样本">Sample</th><th data-zh="实验类型">Assay</th><th data-zh="读段数">Reads</th><th>%Q30</th><th data-zh="判定">Decision</th><th data-zh="可传输？">Transfer?</th><th data-zh="SOP 引用与依据">SOP Citations &amp; Rationale</th></tr></thead>
         <tbody id="sample-tbody"></tbody>
       </table>
     </div>
@@ -140,23 +145,23 @@
 
   <section class="boundary">
     <div class="panel">
-      <h2>Automated by System</h2>
+      <h2 data-zh="系统自动完成">Automated by System</h2>
       <ul class="actions">
-        <li>Parse Illumina <code>bcl2fastq</code> <code>Stats.json</code> and <code>FastQC</code> reports deterministically (zero LLM arithmetic).</li>
-        <li>Detect lane-level batch defects (§5.1), Read 2 phasing drops (§3.2), pool dropouts (§3.4), and biological assay exceptions (§4.2).</li>
-        <li>Attach verbatim <code>SOP-NGS-042</code> citations and emit split <code>transfer_manifest.csv</code> / <code>quarantine_manifest.csv</code>.</li>
+        <li data-zh="确定性地解析 Illumina <code>bcl2fastq</code> 的 <code>Stats.json</code> 和 <code>FastQC</code> 报告（数值计算不经过大模型）。">Parse Illumina <code>bcl2fastq</code> <code>Stats.json</code> and <code>FastQC</code> reports deterministically (zero LLM arithmetic).</li>
+        <li data-zh="识别泳道级批次缺陷（§5.1）、Read 2 质量骤降（phasing，§3.2）、混样文库掉样（§3.4），以及与实验类型相关的生物学例外（§4.2）。">Detect lane-level batch defects (§5.1), Read 2 phasing drops (§3.2), pool dropouts (§3.4), and biological assay exceptions (§4.2).</li>
+        <li data-zh="附上 <code>SOP-NGS-042</code> 条款原文引用，并分别生成 <code>transfer_manifest.csv</code> 与 <code>quarantine_manifest.csv</code>。">Attach verbatim <code>SOP-NGS-042</code> citations and emit split <code>transfer_manifest.csv</code> / <code>quarantine_manifest.csv</code>.</li>
       </ul>
     </div>
     <div class="panel">
-      <h2>Stays Human &amp; Where Automation Fails</h2>
+      <h2 data-zh="仍需人工，以及自动化的局限">Stays Human &amp; Where Automation Fails</h2>
       <ul class="actions">
-        <li><strong>Stays human:</strong> Every <code>ESCALATE</code> call, wet-lab re-sequencing repeats, sponsor waivers, and external site handoff.</li>
-        <li><strong>Where it fails:</strong> Upstream LIMS <code>assay_type</code> mislabeling, QC-invisible sample swaps (requires alignment/SNP fingerprinting), and novel optical artifacts outside SOP-NGS-042.</li>
+        <li data-zh="<strong>仍需人工：</strong>所有 <code>ESCALATE</code> 判定、是否重新上机测序、申办方豁免，以及对外的站点交接沟通。"><strong>Stays human:</strong> Every <code>ESCALATE</code> call, wet-lab re-sequencing repeats, sponsor waivers, and external site handoff.</li>
+        <li data-zh="<strong>局限所在：</strong>上游 LIMS 中 <code>assay_type</code> 标注错误、质控指标看不出的样本调换（需比对或 SNP 指纹确认），以及 SOP-NGS-042 未覆盖的新型光学伪影。"><strong>Where it fails:</strong> Upstream LIMS <code>assay_type</code> mislabeling, QC-invisible sample swaps (requires alignment/SNP fingerprinting), and novel optical artifacts outside SOP-NGS-042.</li>
       </ul>
     </div>
   </section>
 
-  <footer>
+  <footer data-zh="公开测序质控示例数据来自 <code>MultiQC/test-data</code>（MIT 许可）。作者 Daniel Siegle · <a href='https://possiblefutures.bio'>Possible Futures, LLC</a>。">
     Public sequencing QC presets sourced from <code>MultiQC/test-data</code> (MIT License). Built by Daniel Siegle · <a href="https://possiblefutures.bio">Possible Futures, LLC</a>.
   </footer>
 </div>
@@ -234,6 +239,11 @@ const PRESETS = [
 ];
 
 let lastResult = null;
+let lang = "en";
+// Decision codes stay English (they are the manifest values); Chinese is a gloss beside them.
+const ZH_DECISION = { PASS: "通过", WARN: "警告", FAIL: "不合格", ESCALATE: "人工复核" };
+const t = (en, zh) => lang === "zh" ? zh : en;
+const badge = (d, style = "") => `<span class="badge ${d}" style="${style}">${d}${t("", " · " + ZH_DECISION[d])}</span>`;
 
 function median(arr) {
   if (!arr.length) return null;
@@ -346,13 +356,16 @@ function render(res) {
   const total = res.sampleResults.length;
   const esc = res.sampleResults.filter(s => s.dec === "ESCALATE").length;
   document.getElementById("live-latency").textContent = `${res.elapsed.toFixed(2)} ms`;
-  document.getElementById("live-latency-sub").textContent = `in-browser eval · ${total} samples · $0.00/1k`;
-  document.getElementById("run-meta").textContent = `Run ${res.run_id} · Flowcell ${res.flowcell}`;
-  document.getElementById("run-headline").textContent = `${released}/${total} samples cleared for transfer · ${total - released} quarantined (${esc} escalated)`;
+  document.getElementById("live-latency-sub").textContent = t(
+    `in-browser eval · ${total} samples · $0.00/1k`,
+    `浏览器本地运行 · ${total} 个样本 · 每千次运行 $0.00`
+  );
+  document.getElementById("run-meta").textContent = t(`Run ${res.run_id} · Flowcell ${res.flowcell}`, `测序批次 ${res.run_id} · 流动槽 ${res.flowcell}`);
+  document.getElementById("run-headline").textContent = t(`${released}/${total} samples cleared for transfer · ${total - released} quarantined (${esc} escalated)`, `${released}/${total} 个样本可传输 · ${total - released} 个隔离（其中 ${esc} 个需人工复核）`);
   document.getElementById("run-summary").textContent = res.overall === "PASS"
-    ? "All lanes and samples meet SOP-NGS-042 acceptance criteria. Transfer manifest is ready."
-    : "Quarantined samples have been stripped from transfer_manifest.csv and routed to quarantine_manifest.csv with SOP citations.";
-  document.getElementById("overall-badge").innerHTML = `<span class="badge ${res.overall}" style="font-size:0.95rem;padding:0.35rem 0.85rem;">${res.overall}</span>`;
+    ? t("All lanes and samples meet SOP-NGS-042 acceptance criteria. Transfer manifest is ready.", "所有泳道和样本均符合 SOP-NGS-042 的接收标准，传输清单已就绪。")
+    : t("Quarantined samples have been stripped from transfer_manifest.csv and routed to quarantine_manifest.csv with SOP citations.", "被隔离的样本已从 transfer_manifest.csv 中剔除，并连同 SOP 引用写入 quarantine_manifest.csv。");
+  document.getElementById("overall-badge").innerHTML = badge(res.overall, "font-size:0.95rem;padding:0.35rem 0.85rem;");
 
   const hp = document.getElementById("human-panel");
   const ha = document.getElementById("human-actions");
@@ -368,9 +381,9 @@ function render(res) {
       <td>${l.lane}</td>
       <td>${l.pf == null ? "N/A" : l.pf.toFixed(1) + "%"}</td>
       <td>${l.undet == null ? "N/A" : l.undet.toFixed(1) + "%"}</td>
-      <td>${l.defect ? "<strong>YES</strong>" : "no"}</td>
-      <td><span class="badge ${l.dec}">${l.dec}</span></td>
-      <td>${l.cites.map(c => `<span class="cite">${c}</span>`).join("")}<div>${l.reasons.join(" ") || "Nominal."}</div></td>
+      <td>${l.defect ? `<strong>${t("YES", "是")}</strong>` : t("no", "否")}</td>
+      <td>${badge(l.dec)}</td>
+      <td>${l.cites.map(c => `<span class="cite">${c}</span>`).join("")}<div>${l.reasons.join(" ") || t("Nominal.", "正常。")}</div></td>
     </tr>`).join("");
 
   document.getElementById("sample-tbody").innerHTML = res.sampleResults.map(s => `
@@ -380,10 +393,23 @@ function render(res) {
       <td>${s.assay}</td>
       <td>${s.reads.toLocaleString()}</td>
       <td>${s.q30 == null ? "N/A" : s.q30.toFixed(1) + "%"}</td>
-      <td><span class="badge ${s.dec}">${s.dec}</span></td>
-      <td>${s.release ? "<strong>YES</strong>" : "NO"}</td>
-      <td>${s.cites.map(c => `<span class="cite">${c}</span>`).join("")}<div>${[...s.reasons, ...s.notes].join(" ") || "Meets SOP-NGS-042 acceptance criteria."}</div></td>
+      <td>${badge(s.dec)}</td>
+      <td>${s.release ? `<strong>${t("YES", "是")}</strong>` : t("NO", "否")}</td>
+      <td>${s.cites.map(c => `<span class="cite">${c}</span>`).join("")}<div>${[...s.reasons, ...s.notes].join(" ") || t("Meets SOP-NGS-042 acceptance criteria.", "符合 SOP-NGS-042 接收标准。")}</div></td>
     </tr>`).join("");
+}
+
+function setLang(next) {
+  lang = next;
+  document.documentElement.lang = t("en", "zh-Hans");
+  document.querySelectorAll("[data-zh]").forEach(el => {
+    el.dataset.en ??= el.innerHTML;
+    el.innerHTML = t(el.dataset.en, el.dataset.zh);
+  });
+  const btn = document.getElementById("lang-toggle");
+  btn.textContent = t("中文", "English");
+  btn.lang = t("zh-Hans", "en");
+  if (lastResult) render(lastResult);
 }
 
 function downloadCSV(isTransfer) {
@@ -463,6 +489,16 @@ dz.ondragleave = () => dz.classList.remove("drag");
 dz.ondrop = e => { e.preventDefault(); dz.classList.remove("drag"); if (e.dataTransfer.files[0]) handleUploadedFile(e.dataTransfer.files[0]); };
 
 render(triageRun(PRESETS[2].run));
+document.getElementById("lang-toggle").onclick = () => {
+  setLang(t("zh", "en"));
+  const url = new URL(location.href);
+  if (url.protocol === "http:" || url.protocol === "https:") {
+    if (lang === "zh") url.searchParams.set("lang", "zh");
+    else url.searchParams.delete("lang");
+    history.replaceState(history.state, "", url);
+  }
+};
+if (new URLSearchParams(location.search).get("lang") === "zh") setLang("zh");
 </script>
 </body>
 </html>
