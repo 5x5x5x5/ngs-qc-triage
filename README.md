@@ -55,6 +55,24 @@ Sample outputs generated directly from real `MultiQC/test-data` Illumina runs:
 3. **Lane-defect check does not compare lanes:** `§5.1` asks for a defect call only when other lanes on the flowcell pass cleanly. The engine flags any lane with `>= 50%` degraded samples, so a run that is bad everywhere reports every lane as a lane-wide defect (it still escalates, which is the safe direction).
 4. **Novel failure modes outside `SOP-NGS-042`:** Unusual tile-edge optical artifacts or subtle adapter bleed below FastQC's fail threshold are only caught when humans inspect plots or downstream alignment metrics.
 
+## NovaSeq input
+
+For NovaSeq 6000 bcl2fastq output, point the CLI at the directory containing `Stats.json` or its parent if the file is under `Stats/`. For NovaSeq 6000 or NovaSeq X Series BCL Convert output, point it at the conversion directory containing `Reports/`, or at the reports directory itself.
+
+```bash
+uv run ngs-qc-triage triage /path/to/bcl-convert-output --out out/novaseq
+```
+
+The CLI and MCP tools read **Demultiplex_Stats.csv** and **Quality_Metrics.csv**. They aggregate genomic yield and quality by lane, sample, and read, exclude I1/I2 from Q30, and use undetermined reads when calculating the lane fraction. Include **RunInfo.xml** for run identity, flowcell, and expected read structure. **Top_Unknown_Barcodes.csv** supplies optional context for index-related findings. The web demo accepts its existing single-file inputs. [Illumina DRAGEN report formats](https://support-docs.illumina.com/SW/dragen_v42/Content/SW/DRAGEN/OutputFiles.htm)
+
+For automatic transfer review under SOP §3.1, supply instrument-reported raw and passing-filter cluster counts for each lane in `run_metadata.json` in the directory passed to the command. The example below illustrates the schema. PF counts must agree with the sum of assigned and undetermined reads for that lane. A missing or inconsistent count holds the affected lane for review.
+
+```json
+{"lane_cluster_counts": {"1": {"raw": 1200000, "pf": 1000000}}}
+```
+
+Platform recognition uses the instrument serial in RunInfo or the standard run ID. Both NovaSeq families use the repository's existing SOP thresholds. The NovaSeq 6000 import was checked against the public BCL Convert 3.9.3 export, and the X Series import against a synthetic paired-end fixture. [MultiQC public reports](https://github.com/MultiQC/test-data/tree/main/data/modules/bclconvert/3.9.3)
+
 ## Build Time
 
 - **Hours to build (v0.1):** ~1.5 hours (domain SOP authoring, `bcl2fastq`/`FastQC` parsers, hybrid SOP retriever, deterministic rule engine, tool-calling agent + telemetry, MCP server, 12-scenario benchmark, and tests).

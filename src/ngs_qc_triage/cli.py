@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_triage = sub.add_parser("triage", help="Triage an NGS run directory and emit manifests/report.")
-    p_triage.add_argument("run_dir", type=Path, help="Path to run directory containing Stats.json and/or FastQC files.")
+    p_triage.add_argument("run_dir", type=Path, help="Path to run directory containing Stats.json, BCL Convert Reports, or FastQC files.")
     p_triage.add_argument("--out", type=Path, default=None, help="Output directory for manifests and Markdown report.")
     p_triage.add_argument(
         "--llm-mode",

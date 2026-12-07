@@ -275,6 +275,7 @@ class NGSTriageAgent:
         )
 
         return RunTriageResult(
+            platform=run.platform,
             run_id=run.run_id,
             flowcell=run.flowcell,
             site=run.site,

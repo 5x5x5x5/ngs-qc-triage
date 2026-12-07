@@ -26,10 +26,11 @@ def search_sop(query: str, top_k: int = 3) -> list[dict[str, Any]]:
 
 @mcp.tool()
 def inspect_run_qc(run_dir: str) -> dict[str, Any]:
-    """Parse Illumina bcl2fastq Stats.json and FastQC outputs in a run directory into structured QC metrics."""
+    """Parse Illumina bcl2fastq, BCL Convert, and FastQC outputs in a run directory into structured QC metrics."""
     run = load_run_directory(Path(run_dir))
     return {
         "run_id": run.run_id,
+        "platform": run.platform,
         "flowcell": run.flowcell,
         "site": run.site,
         "parse_errors": run.parse_errors,
@@ -55,6 +56,7 @@ def triage_sequencing_run(run_dir: str, out_dir: str | None = None) -> dict[str,
     )
     return {
         "run_id": result.run_id,
+        "platform": result.platform,
         "overall_decision": result.overall_decision.value,
         "executive_summary": result.executive_summary,
         "human_action_items": result.human_action_items,

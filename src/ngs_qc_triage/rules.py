@@ -92,6 +92,13 @@ def evaluate_run_deterministic(
 
         # §3.1 Lane %PF
         pct_pf = lane.pct_pf
+        if pct_pf is None and run.source_format == "bcl_convert" and not naive_mode:
+            l_flags.append(Finding(
+                code="LANE_PF_UNAVAILABLE", severity=Decision.ESCALATE, scope=scope_l,
+                message=f"Lane {lane.lane_number} requires raw and PF cluster counts consistent with its demultiplexing report for %PF review.",
+                sop_query="missing lane passing filter percentage",
+                sop_citations=_cite(retriever, "lane passing filter percentage", "§3.1"),
+            ))
         if pct_pf is not None:
             if pct_pf < 65.0:
                 l_flags.append(
@@ -467,6 +474,8 @@ def evaluate_run_deterministic(
 
             # Inherit lane-level FAIL / ESCALATE constraints (§3.1, §3.3, §5.1, §6.1)
             if not naive_mode:
+                s_flags.extend(f.model_copy(update={"scope": f"sample:{ln}:{sample.sample_id}"})
+                               for f in l_flags if f.code == "LANE_PF_UNAVAILABLE")
                 if any(f.code == "LANE_PF_FAIL" for f in l_flags):
                     s_flags.append(
                         Finding(

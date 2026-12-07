@@ -33,7 +33,7 @@ Written 2026-12-06 at the end of a working session. Read this before changing th
 - **§5.1 lane comparison:** the SOP wants a lane-defect call only when other lanes pass cleanly.
   The engine never compares lanes. Fixing it changes the run C results quoted in the README and
   the committed `examples/hiseqx_run_c_output/`, so regenerate both in the same change.
-- **No platform awareness.** One fixed threshold set; all bundled real runs are HiSeq. The owner's
+- **Platform-specific QC thresholds remain open.** The CLI and MCP recognize NovaSeq 6000 and X Series and use the current SOP threshold set. The owner's
   lab in Beijing ran **NovaSeq**, so that is the platform to make correct first. Relevant quirks:
   - patterned flowcell: %PF reflects well occupancy and runs lower than on MiSeq/NextSeq 500
   - two-colour chemistry: no-signal is called as high-quality G (poly-G tails, inflated Q30)
@@ -44,7 +44,7 @@ Written 2026-12-06 at the end of a working session. Read this before changing th
     with XP (per-lane) loading
   - binned Q-scores affect the mean-Q >= 30 conditional-release test
   - NovaSeq X uses BCL Convert/DRAGEN (`Demultiplex_Stats.csv`, `Quality_Metrics.csv`,
-    `Top_Unknown_Barcodes.csv`), not `Stats.json`; the tool cannot read those
+    `Top_Unknown_Barcodes.csv`), not `Stats.json`; the Python pipeline now reads those (see the README)
   - instrument is recoverable from the run-ID prefix (`A` NovaSeq 6000, `LH` NovaSeq X,
     `D` HiSeq 2500, `E` HiSeq X, `M` MiSeq, `NB` NextSeq 500)
   - Suggested first step: a per-platform threshold table keyed on that prefix.
