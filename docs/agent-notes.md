@@ -9,6 +9,9 @@ Written 2026-12-06 at the end of a working session. Read this before changing th
   candid about the benchmark.
 - Branch `feat/demo-zh` (local only, not pushed, not merged): adds a Chinese translation toggle
   to `web/public/index.html`, plus this file. See "Unfinished work" below.
+- Update 2026-12-22: `main` is at `b4f7441` (PRs #2 and #3 merged: the Chinese toggle and NovaSeq
+  BCL Convert input). Branch `claude/happy-noether-899gua` adds the in-browser FASTQ pipeline
+  page described below; it was pushed but no pull request was opened.
 
 ## What the code really is
 
@@ -20,13 +23,57 @@ Written 2026-12-06 at the end of a working session. Read this before changing th
   "citation recall" measures rule-to-clause wiring, not retrieval.
 - The benchmark is self-consistent, not independent: 8 of 12 scenarios are synthetic and were
   written alongside the rules.
-- `web/public/index.html` is a hand-ported JavaScript copy of the rules. It drifts from
-  `rules.py`: it has no adapter-content check at all and treats any FastQC per-base-quality fail
-  as a hard fail.
+- `web/public/index.html` is a hand-ported JavaScript copy of the rules. As of 2026-12-22 its
+  sample-level FastQC rules match `rules.py` (§4.1 adapter content and per-base quality, and the
+  §3.2 mean-Q condition when a mean Q is supplied). Remaining drift: the `Stats.json` upload path
+  never computes mean Q, so the §3.2 conditional-release check is skipped there, and lanes are
+  still not compared (§5.1).
 - The demo is also copied by hand into the old-jobs site (`site/demos/qc-triage.html` in
   `~/projects/old-jobs`, then into `5x5x5x5.github.io`). Edit the source here first, then recopy.
+  The two pages link to each other as `index.html` and `fastq-pipeline.html`. If a copy lives
+  under another name, change every `fastq-pipeline.html` in `index.html` (header link, the
+  upload-panel link in both languages, `setLang`) and every `index.html` in the pipeline page
+  (`triage-link`, `setLang`).
 - `qc-triage.5x5x5x5.dev` (the Worker route in `web/wrangler.jsonc`) did not resolve in DNS on
   2026-12-05; the Worker looks undeployed.
+
+## FASTQ pipeline page (added 2026-12-22)
+
+`web/public/fastq-pipeline.html` runs the upstream QC tools in the browser. The README section
+"In-Browser FASTQ Pipeline" has the user-facing description, the checks that were run and the
+limits. What is not obvious from the code:
+
+- **One file by design.** The worker source, the engine manifest, two reference genomes and the
+  real example reads sit in `<script type="text/plain|application/json">` blocks at the end of the
+  page. The worker starts from a blob URL. Nothing in the page may contain `</script` or `<!--`.
+- **Engine manifest is the single source of pins.** `web/fetch_wasm_assets.py` and
+  `tests/test_fastq_pipeline_page.py` both read the `engine-manifest` block. To bump a tool:
+  change its version, download the new files, replace their `sha256`/`bytes`, then rerun pytest,
+  `node web/tests/pipeline.e2e.cjs` and a native comparison (same versions from bioconda, run the
+  exported `pipeline.sh`, diff the outputs). The parsers depend on output formats, so a version
+  bump is a behaviour change, not a config change.
+- **Two shims in the worker, both needed by Trim Galore 2.7.0.** `link()` is answered with a
+  symlink, because `--fastqc_raw` hard-links its input and Emscripten's filesystem has no hard
+  links. `self.eval` is replaced by a function that answers one expression (the time-zone lookup
+  the build makes through `emscripten_run_script_string`) with `"UTC"` and refuses anything else;
+  without it the page would need `'unsafe-eval'` in its Content-Security-Policy.
+- **Exit codes come from two places.** Newer builds return the status from `callMain`; older ones
+  (seqtk 1.4, base) only report it through the `quit` hook. The worker handles both.
+- **fastp is only the "first N reads" extractor.** That build aborted between 2 and 3 million
+  pairs of 140 bp reads, so N is capped at 450 Mb of sequence and %Q30 comes from `seqtk fqchk`.
+- **Engine downloads are retried.** Each file gets three attempts, and a connection that delivers
+  nothing for 30 s is abandoned. A hung CDN request stalled a test run before this was added.
+- **Self-hosting is detected, not configured.** If `vendor/biowasm/manifest.json` exists next to
+  the page, the engine loads from there and the CDN is never contacted. In CDN mode the probe for
+  that file logs one 404 in the console; that is expected.
+- **Hand-off contract.** The pipeline page opens `index.html#handoff=<base64url JSON>`.
+  `readHandoff()` in `index.html` validates every field against fixed vocabularies because the
+  link is attacker-controllable; keep it that way if fields are added. `FASTQC_MODULES` (pipeline
+  page) and `HANDOFF_MODULES` (triage page) must stay identical; a test checks this.
+- **Verified in headless Chromium only.** Firefox and Safari were not tested. The page needs
+  `DecompressionStream("deflate-raw")`, `CompressionStream` (examples only) and
+  `'wasm-unsafe-eval'` support.
+- **The Chinese text is model-written and unreviewed**, as on the main page.
 
 ## Known gaps, not fixed
 

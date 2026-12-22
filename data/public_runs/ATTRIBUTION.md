@@ -9,4 +9,14 @@ The real Illumina `bcl2fastq` (`Stats.json`) and `FastQC` (`fastqc_data.txt`, `*
 - `fastqc_samples/SRR1067505_1_fastqc.zip` ← `data/modules/fastqc/v0.11.2/SRR1067505_1_fastqc.zip`
 - `fastqc_samples/empty_fastqc.zip` ← `data/modules/fastqc/zero_reads/empty_fastqc.zip`
 
+## Data embedded in the FASTQ pipeline page
+
+`web/public/fastq-pipeline.html` carries three small public datasets inline:
+
+- **Real example reads** ← `data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz` and `test_2.fastq.gz` on the `modules` branch of [nf-core/test-datasets](https://github.com/nf-core/test-datasets) (MIT License, Copyright (c) 2018 nf-core): 100 read pairs of ENA run `ERR5069949` (SARS-CoV-2 amplicon library, NextSeq 550, study `PRJEB37886`).
+- **SARS-CoV-2 reference** `MT192765.1` (29,829 bp) ← `data/genomics/sarscov2/genome/genome.fasta` in the same repository; the sequence is an NCBI GenBank record.
+- **PhiX174 reference** `NC_001422.1` (5,386 bp) ← NCBI RefSeq.
+
+The page's other examples are simulated in the browser from PhiX174 and are labelled as simulated.
+
 No proprietary, clinical, or patient-identifiable data is stored in this repository.
