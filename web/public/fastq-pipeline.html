@@ -1,0 +1,2416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-zh="浏览器内 FASTQ 质控流程（WebAssembly）· NGS 质控分诊">FASTQ QC Pipeline in the Browser (WebAssembly) — NGS QC Triage</title>
+<meta name="description" content="Run the standard FASTQ QC steps (validation, FastQC, adapter and quality trimming, alignment, duplicate marking, coverage) in your browser with the real command-line tools compiled to WebAssembly. Nothing is uploaded.">
+<!-- The page may only talk to its own origin and the biowasm CDN that serves the tool builds. Reads are never sent anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'self' https://biowasm.com; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<style>
+  :root {
+    --bg: #f8f9fb; --card: #ffffff; --ink: #111827; --muted: #4b5563; --line: #e5e7eb;
+    --accent: #11325f; --pass: #047857; --pass-bg: #ecfdf5; --warn: #b45309; --warn-bg: #fffbeb;
+    --fail: #b91c1c; --fail-bg: #fef2f2; --esc: #6d28d9; --esc-bg: #f5f3ff;
+    --r1: #11325f; --r2: #0e7490;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 1px solid var(--line); padding-bottom: 1rem; margin-bottom: 1.5rem; }
+  header h1 { margin: 0; font-size: 1.5rem; color: var(--accent); letter-spacing: -0.02em; }
+  header p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.95rem; max-width: 46rem; }
+  .links a { color: var(--accent); text-decoration: none; font-weight: 600; margin-left: 1rem; font-size: 0.9rem; }
+  .links a:first-child { margin-left: 0; }
+  .links a:hover { text-decoration: underline; }
+  .ops-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.85rem 1rem; min-width: 0; }
+  .stat .k { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .stat .v { font-size: 1.25rem; font-weight: 700; margin-top: 0.15rem; color: var(--accent); overflow-wrap: anywhere; }
+  .stat .s { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+  .controls { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1rem; margin-bottom: 1.5rem; }
+  @media (max-width: 860px) { .controls { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1.1rem 1.25rem; min-width: 0; }
+  .panel h2 { margin: 0 0 0.75rem; font-size: 1rem; color: var(--accent); }
+  .panel h3 { margin: 1rem 0 0.4rem; font-size: 0.9rem; color: var(--ink); }
+  .preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.5rem; }
+  button { font: inherit; }
+  button.preset { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 0.6rem 0.75rem; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  button.preset:hover:not(:disabled), button.preset.active { border-color: var(--accent); background: #f0f5fc; }
+  button.preset strong { display: block; font-size: 0.88rem; }
+  button.preset span { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 0.15rem; }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .dropzone { display: block; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 1.1rem; text-align: center; color: var(--muted); cursor: pointer; background: #fafbfd; }
+  .dropzone.drag { border-color: var(--accent); background: #eff6ff; }
+  /* visually hidden, not display:none, so the file picker stays reachable by keyboard */
+  .dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .dropzone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .file-list { list-style: none; margin: 0.6rem 0 0; padding: 0; font-size: 0.86rem; }
+  .file-list li { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: baseline; padding: 0.3rem 0; border-bottom: 1px solid var(--line); }
+  .file-list li:last-child { border-bottom: 0; }
+  .file-list .role { font-weight: 700; color: var(--accent); min-width: 5.5rem; }
+  .file-list .fname { overflow-wrap: anywhere; }
+  .file-list .fmeta { color: var(--muted); font-size: 0.8rem; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.6rem 0.9rem; margin-top: 0.8rem; }
+  .opts label { display: block; font-size: 0.8rem; color: var(--muted); }
+  .opts select, .opts input[type=number] { display: block; width: 100%; margin-top: 0.2rem; }
+  select, input[type=number], button.action { font: inherit; font-size: 0.88rem; padding: 0.45rem 0.8rem; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  button.action { cursor: pointer; }
+  button.action.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .row-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; align-items: center; }
+  details.adv { margin-top: 0.7rem; font-size: 0.86rem; }
+  details.adv > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .hint { font-size: 0.8rem; color: var(--muted); margin: 0.5rem 0 0; }
+  .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; }
+  .PASS { background: var(--pass-bg); color: var(--pass); }
+  .WARN { background: var(--warn-bg); color: var(--warn); }
+  .FAIL { background: var(--fail-bg); color: var(--fail); }
+  .ESCALATE { background: var(--esc-bg); color: var(--esc); }
+  .DONE { background: #e8eef7; color: var(--accent); }
+  .NA { background: #f3f4f6; color: var(--muted); }
+  .summary-banner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border-radius: 8px; background: var(--card); border: 1px solid var(--line); margin-bottom: 1rem; }
+  .summary-banner > div:first-child { min-width: 0; flex: 1 1 20rem; }
+  .callout { border-left: 4px solid var(--accent); background: #f0f5fc; border-radius: 0 6px 6px 0; padding: 0.65rem 0.9rem; font-size: 0.88rem; margin: 0 0 1rem; }
+  .callout.warn { border-color: var(--warn); background: var(--warn-bg); }
+  .callout.fail { border-color: var(--fail); background: var(--fail-bg); }
+  .callout.esc { border-color: var(--esc); background: var(--esc-bg); }
+  .callout pre { margin: 0.4rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: #f9fafb; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 1.25rem; }
+  .table-wrap > h2 { margin: 0; padding: 0.8rem 1rem 0.6rem; font-size: 1rem; color: var(--accent); }
+  .table-wrap > p { margin: 0; padding: 0 1rem 0.7rem; font-size: 0.82rem; color: var(--muted); }
+  code, .chip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84em; background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 4px; }
+  .chip { font-size: 0.74rem; color: #3730a3; background: #eef2ff; white-space: nowrap; }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: 0.1rem 0.6rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .steps li:last-child { border-bottom: 0; }
+  .st-ico { width: 1.2rem; height: 1.2rem; margin-top: 0.15rem; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.7rem; font-weight: 700; line-height: 1; border: 2px solid #cbd5e1; color: var(--muted); }
+  li[data-state=running] .st-ico { border-color: var(--accent); border-top-color: transparent; animation: spin 0.9s linear infinite; }
+  li[data-state=done] .st-ico { background: var(--pass); border-color: var(--pass); color: #fff; }
+  li[data-state=failed] .st-ico { background: var(--fail); border-color: var(--fail); color: #fff; }
+  li[data-state=skipped] .st-ico, li[data-state=cancelled] .st-ico { border-style: dashed; }
+  li[data-state=pending] .st-title, li[data-state=skipped] .st-title { color: var(--muted); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { li[data-state=running] .st-ico { animation: none; border-top-color: var(--accent); border-style: dotted; } }
+  .st-title { font-weight: 600; font-size: 0.9rem; }
+  .st-note { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+  .st-time { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .steps details { grid-column: 2 / 4; font-size: 0.8rem; }
+  .steps details > summary { cursor: pointer; color: var(--accent); }
+  pre.log { margin: 0.35rem 0 0; padding: 0.55rem 0.7rem; background: #0f172a; color: #e2e8f0; border-radius: 6px; font: 0.76rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto; }
+  pre.log .cmd { color: #93c5fd; }
+  pre.log .bad { color: #fca5a5; }
+  .progress { height: 4px; background: #e5e7eb; border-radius: 2px; overflow: hidden; margin-top: 0.3rem; }
+  .progress > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.15s linear; }
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+  @media (max-width: 860px) { .charts { grid-template-columns: 1fr; } }
+  figure.chart { position: relative; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.85rem 1rem 0.6rem; min-width: 0; }
+  figure.chart figcaption { font-weight: 700; font-size: 0.92rem; color: var(--accent); }
+  figure.chart .sub { font-size: 0.8rem; color: var(--muted); margin: 0.1rem 0 0.35rem; }
+  figure.chart > svg { display: block; width: 100%; height: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.2rem; }
+  .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .legend svg { width: 26px; height: 8px; flex: none; }
+  .tip { position: absolute; pointer-events: none; background: #111827; color: #fff; font-size: 0.76rem; line-height: 1.4; padding: 0.3rem 0.5rem; border-radius: 4px; white-space: nowrap; z-index: 2; }
+  .boundary { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+  @media (max-width: 780px) { .boundary { grid-template-columns: 1fr; } }
+  ul.actions { margin: 0.5rem 0 0; padding-left: 1.2rem; }
+  ul.actions li { margin-bottom: 0.3rem; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  footer { margin-top: 2rem; font-size: 0.84rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1rem; }
+  footer a { color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 data-zh="浏览器内的 FASTQ 质控流程（WebAssembly）">FASTQ QC Pipeline — Runs in Your Browser (WebAssembly)</h1>
+      <p data-zh="NGS 质控分诊演示的分支页面：用编译成 WebAssembly 的标准命令行工具，在你的电脑上完成校验、FastQC、修剪、比对和覆盖度统计。数据不会上传。">Offshoot of the NGS QC Triage demo. Validation, FastQC, trimming, alignment and coverage run on your machine with the standard command-line tools compiled to WebAssembly. Nothing is uploaded.</p>
+    </div>
+    <div class="links">
+      <a href="index.html" id="triage-link" data-zh="← 质控分诊演示">← QC Triage Demo</a>
+      <a href="https://github.com/5x5x5x5/ngs-qc-triage" data-zh="GitHub 仓库">GitHub Repo</a>
+      <button class="action" id="lang-toggle" lang="zh-Hans" style="margin-left:1rem;">中文</button>
+    </div>
+  </header>
+
+  <section class="ops-strip" aria-label="Engine status">
+    <div class="stat"><div class="k" data-zh="引擎">Engine</div><div class="v" id="tile-engine" data-zh="8 个工具">8 tools</div><div class="s" id="tile-engine-sub" data-zh="biowasm 构建 · 以 SHA-256 锁定">biowasm builds · pinned by SHA-256</div></div>
+    <div class="stat"><div class="k" data-zh="已上传">Uploaded</div><div class="v" data-zh="0 字节">0 bytes</div><div class="s" data-zh="读段始终留在本机">reads stay on this machine</div></div>
+    <div class="stat"><div class="k" data-zh="引擎来源">Engine source</div><div class="v" id="tile-source">—</div><div class="s" id="tile-source-sub" data-zh="首次运行时确定">decided on first run</div></div>
+    <div class="stat"><div class="k" data-zh="上次运行">Last run</div><div class="v" id="tile-last">—</div><div class="s" id="tile-last-sub" data-zh="尚未运行">nothing run yet</div></div>
+  </section>
+
+  <section class="controls">
+    <div class="panel">
+      <h2 data-zh="1. 运行内置示例">1. Run a Built-In Example</h2>
+      <div class="preset-grid" id="preset-grid"></div>
+      <p class="hint" data-zh="“模拟”示例由本页面按固定随机种子生成（NovaSeq 式的分箱质量值），仅用于演示；“真实”示例来自公开数据。">“Simulated” examples are generated by this page from a fixed seed (NovaSeq-style binned qualities) and are for demonstration only. The “real” example is public data.</p>
+    </div>
+    <div class="panel">
+      <h2 data-zh="2. 或分析你自己的 FASTQ（仅在本机处理）">2. Or Run Your Own FASTQ (Stays on This Machine)</h2>
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="file-input" multiple accept=".fastq,.fq,.gz,.fa,.fasta,.fna">
+        <strong data-zh="拖入一个样本的 R1（以及 R2）<code>.fastq(.gz)</code> 文件">Drop one sample's R1 (and R2) <code>.fastq(.gz)</code></strong><br>
+        <span data-zh="可选：再拖入一个小型参考序列 <code>.fa</code>。文件以只读方式挂载，不会被复制或上传。">Optional: add a small reference <code>.fa</code>. Files are mounted read-only; they are not copied or uploaded.</span>
+      </label>
+      <ul class="file-list" id="file-list"></ul>
+      <div class="opts">
+        <label><span data-zh="实验类型（用于 SOP 分诊）">Assay type (for SOP triage)</span>
+          <select id="assay-select">
+            <option value="wgs" data-zh="全基因组测序（WGS，鸟枪法）">WGS (Shotgun)</option>
+            <option value="wes" data-zh="全外显子组测序（WES）">WES</option>
+            <option value="targeted_panel" data-zh="靶向面板">Targeted Panel</option>
+            <option value="amplicon" data-zh="扩增子">Amplicon</option>
+            <option value="rna_seq" data-zh="转录组测序（RNA-Seq）">RNA-Seq</option>
+          </select>
+        </label>
+        <label><span data-zh="比对参考序列">Reference for alignment</span>
+          <select id="ref-select">
+            <option value="phix" data-zh="PhiX174 筛查（内置）">PhiX174 screen (built in)</option>
+            <option value="sarscov2" data-zh="新冠病毒 MT192765.1（内置）">SARS-CoV-2 MT192765.1 (built in)</option>
+            <option value="custom" disabled data-zh="你的 FASTA（请先拖入文件）">Your FASTA (drop a file first)</option>
+            <option value="none" data-zh="不比对，仅做读段层面质控">None: read-level QC only</option>
+          </select>
+        </label>
+        <label><span data-zh="分析范围">Reads to analyse</span>
+          <select id="scope-select">
+            <option value="auto" data-zh="自动（小文件整份分析）">Auto (whole file when small)</option>
+            <option value="all" data-zh="整个文件">Whole file</option>
+            <option value="250000" data-zh="前 25 万对">First 250,000 pairs</option>
+            <option value="1000000" data-zh="前 100 万对">First 1,000,000 pairs</option>
+          </select>
+        </label>
+      </div>
+      <details class="adv">
+        <summary data-zh="修剪与比对参数">Trimming and alignment settings</summary>
+        <div class="opts">
+          <label><span data-zh="接头">Adapter</span>
+            <select id="adapter-select">
+              <option value="auto" data-zh="自动检测">Auto-detect</option>
+              <option value="illumina">Illumina (AGATCGGAAGAGC)</option>
+              <option value="nextera">Nextera (CTGTCTCTTATA)</option>
+              <option value="small_rna">Small RNA (TGGAATTCTCGG)</option>
+              <option value="bgiseq">BGI / DNBSEQ</option>
+            </select>
+          </label>
+          <label><span data-zh="质量修剪阈值（Phred）">Quality trim cutoff (Phred)</span><input type="number" id="qual-input" min="0" max="40" step="1" value="20"></label>
+          <label><span data-zh="修剪后最短长度（bp）">Minimum length after trimming (bp)</span><input type="number" id="len-input" min="1" max="500" step="1" value="20"></label>
+          <label><span data-zh="参与比对的读段对上限">Read pairs aligned (cap)</span>
+            <select id="cap-select">
+              <option value="100000">100,000</option>
+              <option value="250000" selected>250,000</option>
+              <option value="500000">500,000</option>
+              <option value="1000000">1,000,000</option>
+            </select>
+          </label>
+        </div>
+      </details>
+      <div class="row-actions">
+        <button class="action primary" id="run-btn" disabled data-zh="运行流程">Run pipeline</button>
+        <button class="action" id="cancel-btn" hidden data-zh="取消">Cancel</button>
+        <button class="action" id="clear-btn" hidden data-zh="清除文件">Clear files</button>
+      </div>
+      <p class="hint" id="input-hint" role="status"></p>
+    </div>
+  </section>
+
+  <section id="run-section" hidden>
+    <div class="panel" style="margin-bottom:1.25rem;">
+      <h2 id="run-title"></h2>
+      <p class="hint" id="engine-line" style="margin:0 0 0.5rem;" role="status"></p>
+      <ol class="steps" id="steps"></ol>
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <div class="summary-banner">
+      <div>
+        <div style="font-size:0.82rem;color:var(--muted);" id="res-meta"></div>
+        <strong style="font-size:1.05rem;" id="res-headline"></strong>
+        <div style="margin-top:0.35rem;color:var(--muted);font-size:0.9rem;" id="res-sub"></div>
+      </div>
+      <div id="res-badge"></div>
+    </div>
+    <div id="res-callouts"></div>
+
+    <div class="panel" id="handoff-panel" style="margin-bottom:1.25rem;">
+      <h2 data-zh="下一步：按 SOP-NGS-042 分诊">Next: Triage Under SOP-NGS-042</h2>
+      <p style="margin:0 0 0.7rem;font-size:0.9rem;" id="handoff-text"></p>
+      <div class="row-actions" style="margin-top:0;">
+        <button class="action primary" id="handoff-btn" data-zh="在分诊演示中打开此样本 →">Open this sample in the triage demo →</button>
+        <span class="hint" id="handoff-hint" style="margin:0;"></span>
+      </div>
+    </div>
+
+    <section class="ops-strip" id="tiles" aria-label="Key metrics"></section>
+
+    <div class="table-wrap" id="fastqc-wrap" hidden>
+      <h2 data-zh="FastQC 模块状态（工具原始判定）">FastQC Module Status (As Reported by the Tool)</h2>
+      <p data-zh="pass / warn / fail 由 Trim Galore 内置的 FastQC 兼容引擎（FastQC-Rust，对应 FastQC 0.13.0）给出，本页面不做判定。扩增子、靶向面板等实验类型出现重复序列或碱基组成告警属于正常现象；修剪本身会改变读段末端和长度，因此“修剪后”各列常在碱基组成和长度分布上出现标记。">pass / warn / fail come from the FastQC-compatible engine bundled in Trim Galore (FastQC-Rust, tracking FastQC 0.13.0). This page makes no call of its own. Duplication and composition flags are expected for amplicon and panel assays, and trimming itself changes read ends and lengths, so the trimmed columns often flag base content and length distribution.</p>
+      <table>
+        <thead id="fastqc-head"></thead>
+        <tbody id="fastqc-body"></tbody>
+      </table>
+    </div>
+
+    <div class="charts" id="charts"></div>
+
+    <div class="table-wrap" id="detail-wrap" hidden>
+      <h2 data-zh="明细">Details</h2>
+      <table><tbody id="detail-body"></tbody></table>
+    </div>
+
+    <div class="panel" id="download-panel" style="margin-bottom:1.25rem;">
+      <h2 data-zh="导出">Export</h2>
+      <div class="downloads" id="downloads"></div>
+      <p class="hint" id="download-hint" data-zh="压缩包内是各工具的原始输出（FastQC zip、修剪报告、seqtk、samtools stats、mosdepth 等），其中 FastQC、Trim Galore、samtools 与 mosdepth 的文件可直接交给 MultiQC；另含可在本地重现的 <code>pipeline.sh</code>。">The bundle holds the tools' own output files (FastQC zips, trimming reports, seqtk, samtools stats, mosdepth). MultiQC reads the FastQC, Trim Galore, samtools and mosdepth files as they are. A <code>pipeline.sh</code> that repeats the run natively is included.</p>
+    </div>
+  </section>
+
+  <section class="boundary">
+    <div class="panel">
+      <h2 data-zh="本页面完成的工作">What This Page Does</h2>
+      <ul class="actions">
+        <li data-zh="用 <code>fq lint</code> 校验 FASTQ 结构、配对和重复读段名；截断或错配的文件在此停止。">Validates FASTQ structure, pairing and duplicate read names with <code>fq lint</code>. A truncated or mismatched file stops here.</li>
+        <li data-zh="用 <code>seqtk</code> 统计各读段的 %Q30 与平均质量值；用 <code>Trim Galore</code> 在修剪前后各出一份 FastQC 兼容报告，并去除接头和低质量碱基。大文件可先用 <code>fastp</code> 只取开头的读段。">Measures %Q30 and mean quality per read with <code>seqtk</code>, then runs <code>Trim Galore</code>: a FastQC-compatible report before and after adapter and quality trimming. For large files, <code>fastp</code> can first take just the opening reads.</li>
+        <li data-zh="用 <code>minimap2</code> 比对到小型参考序列，用 <code>samtools</code> 标记重复并统计，用 <code>mosdepth</code> 计算覆盖深度。">Aligns to a small reference with <code>minimap2</code>, marks duplicates and collects statistics with <code>samtools</code>, and computes depth with <code>mosdepth</code>.</li>
+        <li data-zh="每个引擎文件在执行前都要通过 SHA-256 校验；每条命令的退出码都会检查，非零即停止。">Checks every engine file against a pinned SHA-256 before running it, and checks every command's exit code. A non-zero code stops the run.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2 data-zh="局限">Limits</h2>
+      <ul class="actions">
+        <li data-zh="<strong>单线程。</strong>测试中，校验、FastQC 与修剪每 10 万对读段约需 5 秒，比对每 10 万对另需约 18 秒。大文件默认只分析开头的读段，而文件开头并不是随机样本：测序仪输出的 FASTQ 按 tile 排序，由已比对 BAM 导出的 FASTQ 按基因组位置排序。"><strong>Single-threaded.</strong> In testing, about 5 s per 100,000 read pairs for validation, FastQC and trimming, plus about 18 s per 100,000 pairs aligned. Large files default to the first reads only, which are not a random sample: instrument FASTQs are ordered by tile, and FASTQs exported from an aligned BAM are ordered by genome position.</li>
+        <li data-zh="<strong>无法比对人类基因组。</strong>参考序列上限 200 MB，索引必须放进 2 GB 的 WebAssembly 内存。样本调换、性别核查等仍需完整的下游流程。"><strong>No human-genome alignment.</strong> References are capped at 200 MB and the index must fit in 2 GB of WebAssembly memory. Sample swaps and sex checks still need a full downstream pipeline.</li>
+        <li data-zh="<strong>FastQC 判定来自 FastQC-Rust，</strong>不是 Java 版 FastQC。"><strong>FastQC calls come from FastQC-Rust,</strong> not the Java program.</li>
+        <li data-zh="<strong>看不到泳道层面的指标。</strong>%PF、未识别读段比例和泳道一致性来自拆分（demultiplex）统计，请使用分诊演示或命令行工具。"><strong>No lane-level metrics.</strong> %PF, undetermined reads and lane coherence come from demultiplexing statistics; use the triage demo or the CLI for those.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer data-zh="工具构建来自 <a href='https://biowasm.com'>biowasm</a>（MIT）：fq、fastp、seqtk、minimap2、samtools/htslib、mosdepth（MIT/BSD），Trim Galore 及其内置的 FastQC-Rust（GPL-3.0）。真实示例读段取自 <code>nf-core/test-datasets</code>（MIT，ENA 测序批次 ERR5069949）；参考序列 NC_001422.1 与 MT192765.1 来自 NCBI。作者 Daniel Siegle · <a href='https://possiblefutures.bio'>Possible Futures, LLC</a>。">
+    Tool builds from <a href="https://biowasm.com">biowasm</a> (MIT): fq, fastp, seqtk, minimap2, samtools/htslib, mosdepth (MIT/BSD), and Trim Galore with its bundled FastQC-Rust (GPL-3.0). Real example reads from <code>nf-core/test-datasets</code> (MIT; ENA run ERR5069949). Reference sequences NC_001422.1 and MT192765.1 from NCBI. Built by Daniel Siegle · <a href="https://possiblefutures.bio">Possible Futures, LLC</a>.
+  </footer>
+</div>
+
+<!-- Engine manifest: tool versions and the SHA-256 of every file the page will execute. web/fetch_wasm_assets.py reads this block too. -->
+<script type="application/json" id="engine-manifest">
+{
+ "cdn": "https://biowasm.com/cdn/v3",
+ "self_hosted": "vendor/biowasm",
+ "tools": {
+  "base": {
+   "tool": "base",
+   "version": "1.0.0",
+   "program": "base",
+   "license": "MIT",
+   "source": "https://github.com/biowasm/biowasm"
+  },
+  "fq": {
+   "tool": "fq",
+   "version": "0.12.0",
+   "program": "fq",
+   "license": "MIT",
+   "source": "https://github.com/stjude-rust-labs/fq"
+  },
+  "fastp": {
+   "tool": "fastp",
+   "version": "1.4.0",
+   "program": "fastp",
+   "data": true,
+   "license": "MIT",
+   "source": "https://github.com/OpenGene/fastp"
+  },
+  "seqtk": {
+   "tool": "seqtk",
+   "version": "1.4",
+   "program": "seqtk",
+   "license": "MIT",
+   "source": "https://github.com/lh3/seqtk"
+  },
+  "trim_galore": {
+   "tool": "trim-galore",
+   "version": "2.7.0",
+   "program": "trim_galore",
+   "license": "GPL-3.0-only",
+   "source": "https://github.com/FelixKrueger/TrimGalore"
+  },
+  "minimap2": {
+   "tool": "minimap2",
+   "version": "2.31",
+   "program": "minimap2",
+   "simd": "minimap2-simd",
+   "data": true,
+   "license": "MIT",
+   "source": "https://github.com/lh3/minimap2"
+  },
+  "samtools": {
+   "tool": "samtools",
+   "version": "1.25",
+   "program": "samtools",
+   "data": true,
+   "license": "MIT",
+   "source": "https://github.com/samtools/samtools"
+  },
+  "mosdepth": {
+   "tool": "mosdepth",
+   "version": "0.3.15",
+   "program": "mosdepth",
+   "data": true,
+   "license": "MIT",
+   "source": "https://github.com/brentp/mosdepth"
+  },
+  "bgzip": {
+   "tool": "htslib",
+   "version": "1.25",
+   "program": "bgzip",
+   "license": "MIT AND BSD-3-Clause",
+   "source": "https://github.com/samtools/htslib"
+  }
+ },
+ "files": {
+  "base/1.0.0/base.js": {
+   "sha256": "5069098206c91144c644d92646b84f396c2475e9f1d3815691234a35a88c4822",
+   "bytes": 73564
+  },
+  "base/1.0.0/base.wasm": {
+   "sha256": "f9ce0b949eb182f3575ba7ef0243ef69205933f1bf71c8bb645754ed57bbcfc0",
+   "bytes": 1716
+  },
+  "fastp/1.4.0/fastp.data": {
+   "sha256": "75cabfa99f9c509a5208434e516b0b1e022990ec5592187f9d3b2255aea24c89",
+   "bytes": 11813
+  },
+  "fastp/1.4.0/fastp.js": {
+   "sha256": "dd57519db198948e6dfa5bcd4e301ca1c1ab76a70a5368da85839f1a966d4875",
+   "bytes": 74588
+  },
+  "fastp/1.4.0/fastp.wasm": {
+   "sha256": "6c8aeb99dd1c37b97ddd425a787dd085f0f9e8ec5a6ca8985194ddd7b61ca896",
+   "bytes": 695655
+  },
+  "fq/0.12.0/fq.js": {
+   "sha256": "58ec591bff2c0aad8dd7dd7976001180cfada6d9f85bf9bc66dbef639c9eef0b",
+   "bytes": 74091
+  },
+  "fq/0.12.0/fq.wasm": {
+   "sha256": "113e6e00fa81336907ce8996b6d4485305f069aa07590911d5d21487ae2c1e1e",
+   "bytes": 1943590
+  },
+  "htslib/1.25/bgzip.js": {
+   "sha256": "e7b010e6069434dfae8e5cbd3d089bb65d21887f770aee863cd9adac04dd8cfd",
+   "bytes": 81038
+  },
+  "htslib/1.25/bgzip.wasm": {
+   "sha256": "44bd34f10d640486aef96928ae385061723d9887335e250a2869a6523785a4fe",
+   "bytes": 184868
+  },
+  "minimap2/2.31/minimap2-simd.data": {
+   "sha256": "d45d2780edb3f41d036971147d8b806678a7ab50c662b6ffee3c3714ba73f7ce",
+   "bytes": 54608
+  },
+  "minimap2/2.31/minimap2-simd.js": {
+   "sha256": "a11d618022b9429b0184a1e0215e613cbd505edb2f61c0addddffbd0ef6fbdb4",
+   "bytes": 70963
+  },
+  "minimap2/2.31/minimap2-simd.wasm": {
+   "sha256": "e338adac51e7b426c61898e5b0922c73e60f33f38f407b0564932759be28dcd2",
+   "bytes": 280254
+  },
+  "minimap2/2.31/minimap2.data": {
+   "sha256": "d45d2780edb3f41d036971147d8b806678a7ab50c662b6ffee3c3714ba73f7ce",
+   "bytes": 54608
+  },
+  "minimap2/2.31/minimap2.js": {
+   "sha256": "4187956afa66f48a3dac0434499cfdcaf6c38e1b340e01d7bcde092bfff38edd",
+   "bytes": 70933
+  },
+  "minimap2/2.31/minimap2.wasm": {
+   "sha256": "96ad30a4ba1a72eca73f96c90997119442a3e84e5fde1e2803068925031baeec",
+   "bytes": 355541
+  },
+  "mosdepth/0.3.15/mosdepth.data": {
+   "sha256": "2e4e622e9bc3987fc27171696623cb7100b1e05d8c327774f97eaa33ae6b58c6",
+   "bytes": 3348
+  },
+  "mosdepth/0.3.15/mosdepth.js": {
+   "sha256": "fbd334182327943f1d1bd0e6616ad3e0958d1e9dceb2937d55b9123810433310",
+   "bytes": 89314
+  },
+  "mosdepth/0.3.15/mosdepth.wasm": {
+   "sha256": "1399b2879d012aacca32ca3f1e4ad4d200a1a485c65d674ba4bafe822d09f314",
+   "bytes": 1153851
+  },
+  "samtools/1.25/samtools.data": {
+   "sha256": "e0e84eaa45eea5422a43347d129df05bfe9982ed89b54842c03306e5e1780904",
+   "bytes": 120057
+  },
+  "samtools/1.25/samtools.js": {
+   "sha256": "298539c5e89e046cacb42602a5bcaffb65ed20f99fdde68b70122766a786d47d",
+   "bytes": 89456
+  },
+  "samtools/1.25/samtools.wasm": {
+   "sha256": "2a537f434bab2ec6c860d264758d18dc7dadcab552ca764946a65763d440ad80",
+   "bytes": 1418045
+  },
+  "seqtk/1.4/seqtk.js": {
+   "sha256": "d45b4aabac7b8b63dafca7d4330e588ad70a74186079a7b3f3cd0e01727ff44a",
+   "bytes": 84015
+  },
+  "seqtk/1.4/seqtk.wasm": {
+   "sha256": "cd6d040b48c752d0bd669f3cc222883a2ad725839c0f8fefc36fb37c766407f9",
+   "bytes": 148492
+  },
+  "trim-galore/2.7.0/trim_galore.js": {
+   "sha256": "1ba071221f2091fdbaaddb9a8d656eac5c5a59c2e76403f9c2dba433e559cdc4",
+   "bytes": 98819
+  },
+  "trim-galore/2.7.0/trim_galore.wasm": {
+   "sha256": "9e637b096f390dde829fafe4382445d979185b1895adc3fa26aa02f8c99ae36b",
+   "bytes": 8041294
+  }
+ }
+}
+</script>
+
+<!-- Source of the Web Worker that runs the tools. It is started from a blob: URL so the page stays one file. -->
+<script type="text/plain" id="engine-worker">
+// Runs biowasm v3 tool builds in one Web Worker.
+// Same architecture as biowasm's Aioli runner (MIT): one module owns an in-memory filesystem, every tool
+// mounts it through PROXYFS, and the user's files are mounted read-only through WORKERFS so they are never
+// copied into memory. Differences that matter for QC: every file is SHA-256 checked before it is executed,
+// exit codes are returned instead of discarded, and progress through the input files is reported.
+"use strict";
+const SHARED = "/shared", DATA = "/shared/data", MNT = "/shared/mnt";
+const S = { base: null, bases: [], pins: {}, tools: new Map(), mounted: [], read: {}, lastPost: 0 };
+
+// Trim Galore's build asks the host for its time zone through emscripten_run_script_string, which is eval().
+// Nothing is evaluated here: that one expression gets a fixed answer and anything else is refused. This keeps
+// the page's Content-Security-Policy free of 'unsafe-eval' and keeps report timestamps in UTC.
+self.eval = code => {
+  if (String(code).trim() === "Intl.DateTimeFormat().resolvedOptions().timeZone") return "UTC";
+  throw new EvalError("The engine does not evaluate code strings");
+};
+
+// ---- integrity ---------------------------------------------------------------------------------------------
+const K256 = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01,
+  0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+  0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+  0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08,
+  0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+  0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+// Plain-JS SHA-256 for pages served without HTTPS, where crypto.subtle does not exist.
+function sha256js(bytes) {
+  const H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  const len = bytes.length, total = (((len + 9) >> 6) + 1) << 6;
+  const m = new Uint8Array(total); m.set(bytes); m[len] = 0x80;
+  const dv = new DataView(m.buffer);
+  dv.setUint32(total - 8, Math.floor(len / 0x20000000)); dv.setUint32(total - 4, (len << 3) >>> 0);
+  const w = new Uint32Array(64);
+  for (let off = 0; off < total; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const a = w[i - 15], b = w[i - 2];
+      w[i] = (w[i - 16] + (((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3)) + w[i - 7] +
+        (((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10))) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + K256[i] + w[i]) >>> 0;
+      const t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+  }
+  return Array.from(H, x => x.toString(16).padStart(8, "0")).join("");
+}
+async function sha256hex(buf) {
+  if (self.crypto && self.crypto.subtle && !S.forceJsHash) {
+    const d = new Uint8Array(await self.crypto.subtle.digest("SHA-256", buf));
+    return Array.from(d, x => x.toString(16).padStart(2, "0")).join("");
+  }
+  return sha256js(new Uint8Array(buf));
+}
+// Download one URL. A connection that delivers nothing for 30 s is abandoned, so a stalled CDN cannot hang the run.
+async function download(url) {
+  const ctl = new AbortController();
+  let timer = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const res = await fetch(url, { signal: ctl.signal });
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { permanent: res.status < 500 });
+    const reader = res.body.getReader(), chunks = [];
+    let size = 0;
+    for (;;) {
+      clearTimeout(timer); timer = setTimeout(() => ctl.abort(), 30000);
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value); size += value.length;
+    }
+    const out = new Uint8Array(size);
+    let at = 0;
+    for (const c of chunks) { out.set(c, at); at += c.length; }
+    return out.buffer;
+  } catch (e) {
+    if (e && e.name === "AbortError") throw new Error("no data for 30 s");
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+// Fetch one engine file from the first base that has it, and refuse it unless its hash matches the pin.
+// Network errors, stalls and 5xx answers are tried three times; a 4xx answer (file not there) is not.
+async function fetchPinned(rel) {
+  const pin = S.pins[rel];
+  if (!pin) throw new Error(`No pinned hash for ${rel}`);
+  let lastErr = null;
+  for (const base of S.bases) {
+    let buf = null;
+    for (let attempt = 1; attempt <= 3 && !buf; attempt++) {
+      try { buf = await download(`${base}/${rel}`); }
+      catch (e) {
+        lastErr = new Error(`${base}/${rel}: ${e.message || e}`);
+        if (e && e.permanent) break;
+        if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 500 * attempt));
+      }
+    }
+    if (!buf) continue;
+    const got = await sha256hex(buf);
+    if (got !== pin) {
+      const err = new Error(`Integrity check failed for ${rel} from ${base}: expected sha256 ${pin}, got ${got}`);
+      err.code = "INTEGRITY"; throw err;
+    }
+    postMessage({ type: "asset", rel, bytes: buf.byteLength, base });
+    return buf;
+  }
+  const err = new Error(`Could not download engine file ${rel} (${lastErr ? lastErr.message : "no source"})`);
+  err.code = "NETWORK"; throw err;
+}
+
+// ---- module loading ----------------------------------------------------------------------------------------
+async function instantiate(spec) {
+  const dir = `${spec.tool}/${spec.version}`;
+  const [js, wasm, data] = await Promise.all([
+    fetchPinned(`${dir}/${spec.program}.js`),
+    fetchPinned(`${dir}/${spec.program}.wasm`),
+    spec.data ? fetchPinned(`${dir}/${spec.program}.data`) : null,
+  ]);
+  const url = URL.createObjectURL(new Blob([js], { type: "text/javascript" }));
+  try { importScripts(url); } finally { URL.revokeObjectURL(url); }
+  const factory = self.Module; self.Module = undefined;
+  const t = { spec, stdout: [], stderr: [], lastStatus: null, stream: false };
+  const emit = (fd, line) => {
+    (fd === 1 ? t.stdout : t.stderr).push(line);
+    if (t.stream) postMessage({ type: "line", fd, line });
+  };
+  t.module = await factory({
+    thisProgram: spec.name,
+    locateFile: f => `${S.bases[0]}/${dir}/${f}`,
+    instantiateWasm(imports, done) {
+      WebAssembly.instantiate(wasm, imports).then(r => done(r.instance, r.module));
+      return {};
+    },
+    getPreloadedPackage: () => data,
+    quit: (status, toThrow) => { t.lastStatus = status; throw toThrow; },
+    print: line => emit(1, line),
+    printErr: line => emit(2, line),
+    stdin: () => null,
+  });
+  const FS = t.module.FS;
+  FS.ErrnoError.prototype.name = "ErrnoError";
+  const P = t.module.PROXYFS;
+  if (P) {
+    P.stream_ops.dup ??= P.stream_ops.open;
+    // The in-memory filesystem has no hard links. Trim Galore hard-links its input to name the raw FastQC
+    // report, so answer link() with a symlink, which is all a read-only alias needs.
+    P.node_ops.link ??= (parent, newName, oldPath) => parent.mount.opts.fs.symlink(oldPath, `${P.realPath(parent)}/${newName}`);
+  }
+  return t;
+}
+
+function reportProgress(force) {
+  const now = performance.now();
+  if (!force && now - S.lastPost < 120) return;
+  S.lastPost = now;
+  postMessage({ type: "progress", read: S.read });
+}
+
+const ops = {
+  async init({ bases, pins, base, forceJsHash }) {
+    S.bases = bases; S.pins = pins; S.forceJsHash = !!forceJsHash;
+    S.base = await instantiate(base);
+    const m = S.base.module, FS = m.FS;
+    FS.mkdir(SHARED, 0o777); FS.mkdir(DATA, 0o777); FS.mkdir(MNT, 0o777); FS.chdir(DATA);
+    // Count bytes as tools read the user's files, so the page can show real progress on large inputs.
+    const read = m.WORKERFS.stream_ops.read;
+    m.WORKERFS.stream_ops.read = function (stream, buffer, offset, length, position) {
+      const n = read.call(this, stream, buffer, offset, length, position);
+      const name = stream.node.name, end = position + n;
+      S.read[name] = end;
+      reportProgress(false);
+      return n;
+    };
+    return { secureHash: !!(self.crypto && self.crypto.subtle) && !S.forceJsHash, simd: await ops.simd() };
+  },
+  simd() {
+    // WebAssembly fixed-width SIMD probe (same bytes as wasm-feature-detect).
+    return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+  },
+  async load(spec) {
+    if (S.tools.has(spec.name)) return false;
+    const t = await instantiate(spec);
+    const FS = t.module.FS;
+    FS.mkdir(SHARED);
+    FS.mount(t.module.PROXYFS, { root: SHARED, fs: S.base.module.FS }, SHARED);
+    FS.chdir(S.base.module.FS.cwd());
+    S.tools.set(spec.name, t);
+    return true;
+  },
+  // files: [{ name, blob }] mounted read-only under the given names; nothing is copied into memory.
+  mount(files) {
+    const FS = S.base.module.FS;
+    try { FS.unmount(MNT); } catch {}
+    S.mounted = S.mounted.filter(f => !files.some(g => g.name === f.name)).concat(files);
+    FS.mount(S.base.module.WORKERFS, { blobs: S.mounted.map(f => ({ name: f.name, data: f.blob })) }, MNT);
+    for (const f of S.mounted) {
+      const p = `${DATA}/${f.name}`;
+      try { FS.unlink(p); } catch {}
+      FS.symlink(`${MNT}/${f.name}`, p);
+    }
+    return files.map(f => `${DATA}/${f.name}`);
+  },
+  exec(name, args, opts = {}) {
+    const t = S.tools.get(name);
+    if (!t) throw new Error(`Tool not loaded: ${name}`);
+    t.stdout = []; t.stderr = []; t.lastStatus = null; t.stream = !!opts.stream;
+    S.read = {};
+    const FS = t.module.FS, t0 = performance.now();
+    let code, crash = null;
+    try {
+      code = t.module.callMain(args.slice());
+      if (typeof code !== "number") code = t.lastStatus ?? 0; // older builds report the status through quit()
+    } catch (e) {
+      if (e && e.name === "ExitStatus") code = e.status;
+      else { crash = String((e && (e.message || e)) || "unknown error"); code = 134; }
+    }
+    try { FS.close(FS.streams[1]); FS.close(FS.streams[2]); } catch {}
+    try { FS.streams[1] = FS.open("/dev/stdout", "w"); FS.streams[2] = FS.open("/dev/stderr", "w"); } catch {}
+    reportProgress(true);
+    const stdout = t.stdout.join("\n") + (t.stdout.length ? "\n" : "");
+    if (opts.stdout) S.base.module.FS.writeFile(opts.stdout, stdout);
+    const cap = s => (s.length > 200000 ? s.slice(0, 100000) + "\n[... output shortened ...]\n" + s.slice(-100000) : s);
+    return { code, crash, ms: performance.now() - t0, stdout: opts.stdout ? "" : cap(stdout), stderr: cap(t.stderr.join("\n")) };
+  },
+  read(path, encoding) {
+    const FS = S.base.module.FS;
+    return encoding === "utf8" ? FS.readFile(path, { encoding: "utf8" }) : FS.readFile(path);
+  },
+  write(path, data) { S.base.module.FS.writeFile(path, data); return true; },
+  stat(path) {
+    const FS = S.base.module.FS;
+    try { const st = FS.stat(path); return { size: st.size, dir: FS.isDir(st.mode) }; } catch { return null; }
+  },
+  ls(path) {
+    const FS = S.base.module.FS;
+    return FS.readdir(path).filter(n => n !== "." && n !== "..").map(n => {
+      const st = FS.stat(`${path}/${n}`);
+      return { name: n, size: st.size, dir: FS.isDir(st.mode) };
+    });
+  },
+  mkdir(path) { try { S.base.module.FS.mkdir(path); return true; } catch { return false; } },
+  rm(paths) {
+    const FS = S.base.module.FS;
+    let n = 0;
+    for (const p of paths) { try { FS.unlink(p); n++; } catch {} }
+    return n;
+  },
+};
+
+self.onmessage = async ev => {
+  const { id, op, args } = ev.data;
+  try {
+    const result = await ops[op](...(args || []));
+    const transfer = result instanceof Uint8Array ? [result.buffer] : [];
+    postMessage({ id, ok: true, result }, transfer);
+  } catch (e) {
+    postMessage({ id, ok: false, error: String((e && (e.message || e)) || "unknown error"), code: (e && e.code) || null, errno: e && e.errno });
+  }
+};
+</script>
+
+<!-- PhiX174, NC_001422.1 (5,386 bp), NCBI. -->
+<script type="text/plain" id="ref-phix">
+GAGTTTTATCGCTTCCATGACGCAGAAGTTAACACTTTCGGATATTTCTGATGAGTCGAAAAATTATCTTGATAAAGCAGGAATTACTACTGCTTGTTTA
+CGAATTAAATCGAAGTGGACTGCTGGCGGAAAATGAGAAAATTCGACCTATCCTTGCGCAGCTCGAGAAGCTCTTACTTTGCGACCTTTCGCCATCAACT
+AACGATTCTGTCAAAAACTGACGCGTTGGATGAGGAGAAGTGGCTTAATATGCTTGGCACGTTCGTCAAGGACTGGTTTAGATATGAGTCACATTTTGTT
+CATGGTAGAGATTCTCTTGTTGACATTTTAAAAGAGCGTGGATTACTATCTGAGTCCGATGCTGTTCAACCACTAATAGGTAAGAAATCATGAGTCAAGT
+TACTGAACAATCCGTACGTTTCCAGACCGCTTTGGCCTCTATTAAGCTCATTCAGGCTTCTGCCGTTTTGGATTTAACCGAAGATGATTTCGATTTTCTG
+ACGAGTAACAAAGTTTGGATTGCTACTGACCGCTCTCGTGCTCGTCGCTGCGTTGAGGCTTGCGTTTATGGTACGCTGGACTTTGTGGGATACCCTCGCT
+TTCCTGCTCCTGTTGAGTTTATTGCTGCCGTCATTGCTTATTATGTTCATCCCGTCAACATTCAAACGGCCTGTCTCATCATGGAAGGCGCTGAATTTAC
+GGAAAACATTATTAATGGCGTCGAGCGTCCGGTTAAAGCCGCTGAATTGTTCGCGTTTACCTTGCGTGTACGCGCAGGAAACACTGACGTTCTTACTGAC
+GCAGAAGAAAACGTGCGTCAAAAATTACGTGCGGAAGGAGTGATGTAATGTCTAAAGGTAAAAAACGTTCTGGCGCTCGCCCTGGTCGTCCGCAGCCGTT
+GCGAGGTACTAAAGGCAAGCGTAAAGGCGCTCGTCTTTGGTATGTAGGTGGTCAACAATTTTAATTGCAGGGGCTTCGGCCCCTTACTTGAGGATAAATT
+ATGTCTAATATTCAAACTGGCGCCGAGCGTATGCCGCATGACCTTTCCCATCTTGGCTTCCTTGCTGGTCAGATTGGTCGTCTTATTACCATTTCAACTA
+CTCCGGTTATCGCTGGCGACTCCTTCGAGATGGACGCCGTTGGCGCTCTCCGTCTTTCTCCATTGCGTCGTGGCCTTGCTATTGACTCTACTGTAGACAT
+TTTTACTTTTTATGTCCCTCATCGTCACGTTTATGGTGAACAGTGGATTAAGTTCATGAAGGATGGTGTTAATGCCACTCCTCTCCCGACTGTTAACACT
+ACTGGTTATATTGACCATGCCGCTTTTCTTGGCACGATTAACCCTGATACCAATAAAATCCCTAAGCATTTGTTTCAGGGTTATTTGAATATCTATAACA
+ACTATTTTAAAGCGCCGTGGATGCCTGACCGTACCGAGGCTAACCCTAATGAGCTTAATCAAGATGATGCTCGTTATGGTTTCCGTTGCTGCCATCTCAA
+AAACATTTGGACTGCTCCGCTTCCTCCTGAGACTGAGCTTTCTCGCCAAATGACGACTTCTACCACATCTATTGACATTATGGGTCTGCAAGCTGCTTAT
+GCTAATTTGCATACTGACCAAGAACGTGATTACTTCATGCAGCGTTACCATGATGTTATTTCTTCATTTGGAGGTAAAACCTCTTATGACGCTGACAACC
+GTCCTTTACTTGTCATGCGCTCTAATCTCTGGGCATCTGGCTATGATGTTGATGGAACTGACCAAACGTCGTTAGGCCAGTTTTCTGGTCGTGTTCAACA
+GACCTATAAACATTCTGTGCCGCGTTTCTTTGTTCCTGAGCATGGCACTATGTTTACTCTTGCGCTTGTTCGTTTTCCGCCTACTGCGACTAAAGAGATT
+CAGTACCTTAACGCTAAAGGTGCTTTGACTTATACCGATATTGCTGGCGACCCTGTTTTGTATGGCAACTTGCCGCCGCGTGAAATTTCTATGAAGGATG
+TTTTCCGTTCTGGTGATTCGTCTAAGAAGTTTAAGATTGCTGAGGGTCAGTGGTATCGTTATGCGCCTTCGTATGTTTCTCCTGCTTATCACCTTCTTGA
+AGGCTTCCCATTCATTCAGGAACCGCCTTCTGGTGATTTGCAAGAACGCGTACTTATTCGCCACCATGATTATGACCAGTGTTTCCAGTCCGTTCAGTTG
+TTGCAGTGGAATAGTCAGGTTAAATTTAATGTGACCGTTTATCGCAATCTGCCGACCACTCGCGATTCAATCATGACTTCGTGATAAAAGATTGAGTGTG
+AGGTTATAACGCCGAAGCGGTAAAAATTTTAATTTTTGCCGCTGAGGGGTTGACCAAGCGAAGCGCGGTAGGTTTTCTGCTTAGGAGTTTAATCATGTTT
+CAGACTTTTATTTCTCGCCATAATTCAAACTTTTTTTCTGATAAGCTGGTTCTCACTTCTGTTACTCCAGCTTCTTCGGCACCTGTTTTACAGACACCTA
+AAGCTACATCGTCAACGTTATATTTTGATAGTTTGACGGTTAATGCTGGTAATGGTGGTTTTCTTCATTGCATTCAGATGGATACATCTGTCAACGCCGC
+TAATCAGGTTGTTTCTGTTGGTGCTGATATTGCTTTTGATGCCGACCCTAAATTTTTTGCCTGTTTGGTTCGCTTTGAGTCTTCTTCGGTTCCGACTACC
+CTCCCGACTGCCTATGATGTTTATCCTTTGAATGGTCGCCATGATGGTGGTTATTATACCGTCAAGGACTGTGTGACTATTGACGTCCTTCCCCGTACGC
+CGGGCAATAACGTTTATGTTGGTTTCATGGTTTGGTCTAACTTTACCGCTACTAAATGCCGCGGATTGGTTTCGCTGAATCAGGTTATTAAAGAGATTAT
+TTGTCTCCAGCCACTTAAGTGAGGTGATTTATGTTTGGTGCTATTGCTGGCGGTATTGCTTCTGCTCTTGCTGGTGGCGCCATGTCTAAATTGTTTGGAG
+GCGGTCAAAAAGCCGCCTCCGGTGGCATTCAAGGTGATGTGCTTGCTACCGATAACAATACTGTAGGCATGGGTGATGCTGGTATTAAATCTGCCATTCA
+AGGCTCTAATGTTCCTAACCCTGATGAGGCCGCCCCTAGTTTTGTTTCTGGTGCTATGGCTAAAGCTGGTAAAGGACTTCTTGAAGGTACGTTGCAGGCT
+GGCACTTCTGCCGTTTCTGATAAGTTGCTTGATTTGGTTGGACTTGGTGGCAAGTCTGCCGCTGATAAAGGAAAGGATACTCGTGATTATCTTGCTGCTG
+CATTTCCTGAGCTTAATGCTTGGGAGCGTGCTGGTGCTGATGCTTCCTCTGCTGGTATGGTTGACGCCGGATTTGAGAATCAAAAAGAGCTTACTAAAAT
+GCAACTGGACAATCAGAAAGAGATTGCCGAGATGCAAAATGAGACTCAAAAAGAGATTGCTGGCATTCAGTCGGCGACTTCACGCCAGAATACGAAAGAC
+CAGGTATATGCACAAAATGAGATGCTTGCTTATCAACAGAAGGAGTCTACTGCTCGCGTTGCGTCTATTATGGAAAACACCAATCTTTCCAAGCAACAGC
+AGGTTTCCGAGATTATGCGCCAAATGCTTACTCAAGCTCAAACGGCTGGTCAGTATTTTACCAATGACCAAATCAAAGAAATGACTCGCAAGGTTAGTGC
+TGAGGTTGACTTAGTTCATCAGCAAACGCAGAATCAGCGGTATGGCTCTTCTCATATTGGCGCTACTGCAAAGGATATTTCTAATGTCGTCACTGATGCT
+GCTTCTGGTGTGGTTGATATTTTTCATGGTATTGATAAAGCTGTTGCCGATACTTGGAACAATTTCTGGAAAGACGGTAAAGCTGATGGTATTGGCTCTA
+ATTTGTCTAGGAAATAACCGTCAGGATTGACACCCTCCCAATTGTATGTTTTCATGCCTCCAAATCTTGGAGGCTTTTTTATGGTTCGTTCTTATTACCC
+TTCTGAATGTCACGCTGATTATTTTGACTTTGAGCGTATCGAGGCTCTTAAACCTGCTATTGAGGCTTGTGGCATTTCTACTCTTTCTCAATCCCCAATG
+CTTGGCTTCCATAAGCAGATGGATAACCGCATCAAGCTCTTGGAAGAGATTCTGTCTTTTCGTATGCAGGGCGTTGAGTTCGATAATGGTGATATGTATG
+TTGACGGCCATAAGGCTGCTTCTGACGTTCGTGATGAGTTTGTATCTGTTACTGAGAAGTTAATGGATGAATTGGCACAATGCTACAATGTGCTCCCCCA
+ACTTGATATTAATAACACTATAGACCACCGCCCCGAAGGGGACGAAAAATGGTTTTTAGAGAACGAGAAGACGGTTACGCAGTTTTGCCGCAAGCTGGCT
+GCTGAACGCCCTCTTAAGGATATTCGCGATGAGTATAATTACCCCAAAAAGAAAGGTATTAAGGATGAGTGTTCAAGATTGCTGGAGGCCTCCACTATGA
+AATCGCGTAGAGGCTTTGCTATTCAGCGTTTGATGAATGCAATGCGACAGGCTCATGCTGATGGTTGGTTTATCGTTTTTGACACTCTCACGTTGGCTGA
+CGACCGATTAGAGGCGTTTTATGATAATCCCAATGCTTTGCGTGACTATTTTCGTGATATTGGTCGTATGGTTCTTGCTGCCGAGGGTCGCAAGGCTAAT
+GATTCACACGCCGACTGCTATCAGTATTTTTGTGTGCCTGAGTATGGTACAGCTAATGGCCGTCTTCATTTCCATGCGGTGCACTTTATGCGGACACTTC
+CTACAGGTAGCGTTGACCCTAATTTTGGTCGTCGGGTACGCAATCGCCGCCAGTTAAATAGCTTGCAAAATACGTGGCCTTATGGTTACAGTATGCCCAT
+CGCAGTTCGCTACACGCAGGACGCTTTTTCACGTTCTGGTTGGTTGTGGCCTGTTGATGCTAAAGGTGAGCCGCTTAAAGCTACCAGTTATATGGCTGTT
+GGTTTCTATGTGGCTAAATACGTTAACAAAAAGTCAGATATGGACCTTGCTGCTAAAGGTCTAGGAGCTAAAGAATGGAACAACTCACTAAAAACCAAGC
+TGTCGCTACTTCCCAAGAAGCTGTTCAGAATCAGAATGAGCCGCAACTTCGGGATGAAAATGCTCACAATGACAAATCTGTCCACGGAGTGCTTAATCCA
+ACTTACCAAGCTGGGTTACGACGCGACGCCGTTCAACCAGATATTGAAGCAGAACGCAAAAAGAGAGATGAGATTGAGGCTGGGAAAAGTTACTGTAGCC
+GACGTTTTGGCGGCGCAACCTGTGACGACAAATCTGCTCAAATTTATGCGCGCTTCGATAAAAATGATTGGCGTATCCAACCTGCA
+</script>
+
+<!-- SARS-CoV-2 isolate USA/PC00101P/2020, MT192765.1 (29,829 bp), as distributed in nf-core/test-datasets. -->
+<script type="text/plain" id="ref-sarscov2">
+GTTTATACCTTCCCAGGTAACAAACCAACCAACTTTCGATCTCTTGTAGATCTGTTCTCTAAACGAACTTTAAAATCTGTGTGGCTGTCACTCGGCTGCA
+TGCTTAGTGCACTCACGCAGTATAATTAATAACTAATTACTGTCGTTGACAGGACACGAGTAACTCGTCTATCTTCTGCAGGCTGCTTACGGTTTCGTCC
+GTGTTGCAGCCGATCATCAGCACATCTAGGTTTTGTCCGGGTGTGACCGAAAGGTAAGATGGAGAGCCTTGTCCCTGGTTTCAACGAGAAAACACACGTC
+CAACTCAGTTTGCCTGTTTTACAGGTTCGCGACGTGCTCGTACGTGGCTTTGGAGACTCCGTGGAGGAGGTCTTATCAGAGGCACGTCAACATCTTAAAG
+ATGGCACTTGTGGCTTAGTAGAAGTTGAAAAAGGCGTTTTGCCTCAACTTGAACAGCCCTATGTGTTCATCAAACGTTCGGATGCTCGAACTGCACCTCA
+TGGTCATGTTATGGTTGAGCTGGTAGCAGAACTCGAAGGCATTCAGTACGGTCGTAGTGGTGAGACACTTGGTGTCCTTGTCCCTCATGTGGGCGAAATA
+CCAGTGGCTTACCGCAAGGTTCTTCTTCGTAAGAACGGTAATAAAGGAGCTGGTGGCCATAGTTACGGCGCCGATCTAAAGTCATTTGACTTAGGCGACG
+AGCTTGGCACTGATCCTTATGAAGATTTTCAAGAAAACTGGAACACTAAACATAGCAGTGGTGTTACCCGTGAACTCATGCGTGAGCTTAACGGAGGGGC
+ATACACTCGCTATGTCGATAACAACTTCTGTGGCCCTGATGGCTACCCTCTTGAGTGCATTAAAGACCTTCTAGCACGTGCTGGTAAAGCTTCATGCACT
+TTGTCCGAACAACTGGACTTTATTGACACTAAGAGGGGTGTATACTGCTGCCGTGAACATGAGCATGAAATTGCTTGGTACACGGAACGTTCTGAAAAGA
+GCTATGAATTGCAGACACCTTTTGAAATTAAATTGGCAAAGAAATTTGACACCTTCAATGGGGAATGTCCAAATTTTGTATTTCCCTTAAATTCCATAAT
+CAAGACTATTCAACCAAGGGTTGAAAAGAAAAAGCTTGATGGCTTTATGGGTAGAATTCGATCTGTCTATCCAGTTGCGTCACCAAATGAATGCAACCAA
+ATGTGCCTTTCAACTCTCATGAAGTGTGATCATTGTGGTGAAACTTCATGGCAGACGGGCGATTTTGTTAAAGCCACTTGCGAATTTTGTGGCACTGAGA
+ATTTGACTAAAGAAGGTGCCACTACTTGTGGTTACTTACCCCAAAATGCTGTTGTTAAAATTTATTGTCCAGCATGTCACAATTCAGAAGTAGGACCTGA
+GCATAGTCTTGCCGAATACCATAATGAATCTGGCTTGAAAACCATTCTTCGTAAGGGTGGTCGCACTATTGCCTTTGGAGGCTGTGTGTTCTCTTATGTT
+GGTTGCCATAACAAGTGTGCCTATTGGGTTCCACGTGCTAGCGCTAACATAGGTTGTAACCATACAGGTGTTGTTGGAGAAGGTTCCGAAGGTCTTAATG
+ACAACCTTCTTGAAATACTCCAAAAAGAGAAAGTCAACATCAATATTGTTGGTGACTTTAAACTTAATGAAGAGATCGCCATTATTTTGGCATCTTTTTC
+TGCTTCCACAAGTGCTTTTGTGGAAACTGTGAAAGGTTTGGATTATAAAGCATTCAAACAAATTGTTGAATCCTGTGGTAATTTTAAAGTTACAAAAGGA
+AAAGCTAAAAAAGGTGCCTGGAATATTGGTGAACAGAAATCAATACTGAGTCCTCTTTATGCATTTGCATCAGAGGCTGCTCGTGTTGTACGATCAATTT
+TCTCCCGCACTCTTGAAACTGCTCAAAATTCTGTGCGTGTTTTACAGAAGGCCGCTATAACAATACTAGATGGAATTTCACAGTATTCACTGAGACTCAT
+TGATGCTATGATGTTCACATCTGATTTGGCTACTAACAATCTAGTTGTAATGGCCTACATTACAGGTGGTGTTGTTCAGTTGACTTCGCAGTGGCTAACT
+AACATCTTTGGCACTGTTTATGAAAAACTCAAACCCGTCCTTGATTGGCTTGAAGAGAAGTTTAAGGAAGGTGTAGAGTTTCTTAGAGACGGTTGGGAAA
+TTGTTAAATTTATCTCAACCTGTGCTTGTGAAATTGTCGGTGGACAAATTGTCACCTGTGCAAAGGAAATTAAGGAGAGTGTTCAGACATTCTTTAAGCT
+TGTAAATAAATTTTTGGCTTTGTGTGCTGACTCTATCATTATTGGTGGAGCTAAACTTAAAGCCTTGAATTTAGGTGAAACATTTGTCACGCACTCAAAG
+GGATTGTACAGAAAGTGTGTTAAATCCAGAGAAGAAACTGGCCTACTCATGCCTCTAAAAGCCCCAAAAGAAATTATCTTCTTAGAGGGAGAAACACTTC
+CCACAGAAGTGTTAACAGAGGAAGTTGTCTTGAAAACTGGTGATTTACAACCATTAGAACAACCTACTAGTGAAGCTGTTGAAGCTCCATTGGTTGGTAC
+ACCAGTTTGTATTAACGGGCTTATGTTGCTCGAAATCAAAGACACAGAAAAGTACTGTGCCCTTGCACCTAATATGATGGTAACAAACAATACCTTCACA
+CTCAAAGGCGGTGCACCAACAAAGGTTACTTTTGGTGATGACACTGTGATAGAAGTGCAAGGTTACAAGAGTGTGAATATCACTTTTGAACTTGATGAAA
+GGATTGATAAAGTACTTAATGAGAAGTGCTCTGCCTATACAGTTGAACTCGGTACAGAAGTAAATGAGTTCGCCTGTGTTGTGGCAGATGCTGTCATAAA
+AACTTTGCAACCAGTATCTGAATTACTTACACCACTGGGCATTGATTTAGATGAGTGGAGTATGGCTACATACTACTTATTTGATGAGTCTGGTGAGTTT
+AAATTGGCTTCACATATGTATTGTTCTTTTTACCCTCCAGATGAGGATGAAGAAGAAGGTGATTGTGAAGAAGAAGAGTTTGAGCCATCAACTCAATATG
+AGTATGGTACTGAAGATGATTACCAAGGTAAACCTTTGGAATTTGGTGCCACTTCTGCTGCTCTTCAACCTGAAGAAGAGCAAGAAGAAGATTGGTTAGA
+TGATGATAGTCAACAAACTGTTGGTCAACAAGACGGCAGTGAGGACAATCAGACAACTACTATTCAAACAATTGTTGAGGTTCAACCTCAATTAGAGATG
+GAACTTACACCAGTTGTTCAGACTATTGAAGTGAATAGTTTTAGTGGTTATTTAAAACTTACTGACAATGTATACATTAAAAATGCAGACATTGTGGAAG
+AAGCTAAAAAGGTAAAACCAACAGTGGTTGTTAATGCAGCCAATGTTTACCTTAAACATGGAGGAGGTGTTGCAGGAGCCTTAAATAAGGCTACTAACAA
+TGCCATGCAAGTTGAATCTGATGATTACATAGCTACTAATGGACCACTTAAAGTGGGTGGTAGTTGTGTTTTAAGCGGACACAATCTTGCTAAACACTGT
+CTTCATGTTGTCGGCCCAAATGTTAACAAAGGTGAAGACATTCAACTTCTTAAGAGTGCTTATGAAAATTTTAATCAGCACGAAGTTCTACTTGCACCAT
+TATTATCAGCTGGTATTTTTGGTGCTGACCCTATACATTCTTTAAGAGTTTGTGTAGATACTGTTCGCACAAATGTCTACTTAGCTGTCTTTGATAAAAA
+TCTCTATGACAAACTTGTTTCAAGCTTTTTGGAAATGAAGAGTGAAAAGCAAGTTGAACAAAAGATCGCTGAGATTCCTAAAGAGGAAGTTAAGCCATTT
+ATAACTGAAAGTAAACCTTCAGTTGAACAGAGAAAACAAGATGATAAGAAAATCAAAGCTTGTGTTGAAGAAGTTACAACAACTCTGGAAGAAACTAAGT
+TCCTCACAGAAAACTTGTTACTTTATATTGACATTAATGGCAATCTTCATCCAGATTCTGCCACTCTTGTTAGTGACATTGACATCACTTTCTTAAAGAA
+AGATGCTCCATATATAGTGGGTGATGTTGTTCAAGAGGGTGTTTTAACTGCTGTGGTTATACCTACTAAAAAGGCTGGTGGCACTACTGAAATGCTAGCG
+AAAGCTTTGAGAAAAGTGCCAACAGACAATTATATAACCACTTACCCGGGTCAGGGTTTAAATGGTTACACTGTAGAGGAGGCAAAGACAGTGCTTAAAA
+AGTGTAAAAGTGCCTTTTACATTCTACCATCTATTATCTCTAATGAGAAGCAAGAAATTCTTGGAACTGTTTCTTGGAATTTGCGAGAAATGCTTGCACA
+TGCAGAAGAAACACGCAAATTAATGCCTGTCTGTGTGGAAACTAAAGCCATAGTTTCAACTATACAGCGTAAATATAAGGGTATTAAAATACAAGAGGGT
+GTGGTTGATTATGGTGCTAGATTTTACTTTTACACCAGTAAAACAACTGTAGCGTCACTTATCAACACACTTAACGATCTAAATGAAACTCTTGTTACAA
+TGCCACTTGGCTATGTAACACATGGCTTAAATTTGGAAGAAGCTGCTCGGTATATGAGATCTCTCAAAGTGCCAGCTACAGTTTCTGTTTCTTCACCTGA
+TGCTGTTACAGCGTATAATGGTTATCTTACTTCTTCTTCTAAAACACCTGAAGAACATTTTATTGAAACCATCTCACTTGCTGGTTCCTATAAAGATTGG
+TCCTATTCTGGACAATCTACACAACTAGGTATAGAATTTCTTAAGAGAGGTGATAAAAGTGTATATTACACTAGTAATCCTACCACATTCCACCTAGATG
+GTGAAGTTATCACCTTTGACAATCTTAAGACACTTCTTTCTTTGAGAGAAGTGAGGACTATTAAGGTGTTTACAACAGTAGACAACATTAACCTCCACAC
+GCAAGTTGTGGACATGTCAATGACATATGGACAACAGTTTGGTCCAACTTATTTGGATGGAGCTGATGTTACTAAAATAAAACCTCATAATTCACATGAA
+GGTAAAACATTTTATGTTTTACCTAATGATGACACTCTACGTGTTGAGGCTTTTGAGTACTACCACACAACTGATCCTAGTTTTCTGGGTAGGTACATGT
+CAGCATTAAATCACACTAAAAAGTGGAAATACCCACAAGTTAATGGTTTAACTTCTATTAAATGGGCAGATAACAACTGTTATCTTGCCACTGCATTGTT
+AACACTCCAACAAATAGAGTTGAAGTTTAATCCACCTGCTCTACAAGATGCTTATTACAGAGCAAGGGCTGGTGAAGCTGCTAACTTTTGTGCACTTATC
+TTAGCCTACTGTAATAAGACAGTAGGTGAGTTAGGTGATGTTAGAGAAACAATGAGTTACTTGTTTCAACATGCCAATTTAGATTCTTGCAAAAGAGTCT
+TGAACGTGGTGTGTAAAACTTGTGGACAACAGCAGACAACCCTTAAGGGTGTAGAAGCTGTTATGTACATGGGCACACTTTCTTATGAACAATTTAAGAA
+AGGTGTTCAGATACCTTGTACGTGTGGTAAACAAGCTACAAAATATCTAGTACAACAGGAGTCACCTTTTGTTATGATGTCAGCACCACCTGCTCAGTAT
+GAACTTAAGCATGGTACATTTACTTGTGCTAGTGAGTACACTGGTAATTACCAGTGTGGTCACTATAAACATATAACTTCTAAAGAAACTTTGTATTGCA
+TAGACGGTGCTTTACTTACAAAGTCCTCAGAATACAAAGGTCCTATTACGGATGTTTTCTACAAAGAAAACAGTTACACAACAACCATAAAACCAGTTAC
+TTATAAATTGGATGGTGTTGTTTGTACAGAAATTGACCCTAAGTTGGACAATTATTATAAGAAAGACAATTCTTATTTCACAGAGCAACCAATTGATCTT
+GTACCAAACCAACCATATCCAAACGCAAGCTTCGATAATTTTAAGTTTGTATGTGATAATATCAAATTTGCTGATGATTTAAACCAGTTAACTGGTTATA
+AGAAACCTGCTTCAAGAGAGCTTAAAGTTACATTTTTCCCTGACTTAAATGGTGATGTGGTGGCTATTGATTATAAACACTACACACCCTCTTTTAAGAA
+AGGAGCTAAATTGTTACATAAACCTATTGTTTGGCATGTTAACAATGCAACTAATAAAGCCACGTATAAACCAAATACCTGGTGTATACGTTGTCTTTGG
+AGCACAAAACCAGTTGAAACATCAAATTCGTTTGATGTACTGAAGTCAGAGGACGCGCAGGGAATGGATAATCTTGCCTGCGAAGATCTAAAACCAGTCT
+CTGAAGAAGTAGTGGAAAATCCTACCATACAGAAAGACGTTCTTGAGTGTAATGTGAAAACTACCGAAGTTGTAGGAGACATTATACTTAAACCAGCAAA
+TAATAGTTTAAAAATTACAGAAGAGGTTGGCCACACAGATCTAATGGCTGCTTATGTAGACAATTCTAGTCTTACTATTAAGAAACCTAATGAATTATCT
+AGAGTATTAGGTTTGAAAACCCTTGCTACTCATGGTTTAGCTGCTGTTAATAGTGTCCCTTGGGATACTATAGCTAATTATGCTAAGCCTTTTCTTAACA
+AAGTTGTTAGTACAACTACTAACATAGTTACACGGTGTTTAAACCGTGTTTGTACTAATTATATGCCTTATTTCTTTACTTTATTGCTACAATTGTGTAC
+TTTTACTAGAAGTACAAATTCTAGAATTAAAGCATCTATGCCGACTACTATAGCAAAGAATACTGTTAAGAGTGTCGGTAAATTTTGTCTAGAGGCTTCA
+TTTAATTATTTGAAGTCACCTAATTTTTCTAAACTGATAAATATTATAATTTGGTTTTTACTATTAAGTGTTTGCCTAGGTTCTTTAATCTACTCAACCG
+CTGCTTTAGGTGTTTTAATGTCTAATTTAGGCATGCCTTCTTACTGTACTGGTTACAGAGAAGGCTATTTGAACTCTACTAATGTCACTATTGCAACCTA
+CTGTACTGGTTCTATACCTTGTAGTGTTTGTCTTAGTGGTTTAGATTCTTTAGACACCTATCCTTCTTTAGAAACTATACAAATTACCATTTCATCTTTT
+AAATGGGATTTAACTGCTTTTGGCTTAGTTGCAGAGTGGTTTTTGGCATATATTCTTTTCACTAGGTTTTTCTATGTACTTGGATTGGCTGCAATCATGC
+AATTGTTTTTCAGCTATTTTGCAGTACATTTTATTAGTAATTCTTGGCTTATGTGGTTAATAATTAATCTTGTACAAATGGCCCCGATTTCAGCTATGGT
+TAGAATGTACATCTTCTTTGCATCATTTTATTATGTATGGAAAAGTTATGTGCATGTTGTAGACGGTTGTAATTCATCAACTTGTATGATGTGTTACAAA
+CGTAATAGAGCAACAAGAGTCGAATGTACAACTATTGTTAATGGTGTTAGAAGGTCCTTTTATGTCTATGCTAATGGAGGTAAAGGCTTTTGCAAACTAC
+ACAATTGGAATTGTGTTAATTGTGATACATTCTGTGCTGGTAGTACATTTATTAGTGATGAAGTTGCGAGAGACTTGTCACTACAGTTTAAAAGACCAAT
+AAATCCTACTGACCAGTCTTCTTACATCGTTGATAGTGTTACAGTGAAGAATGGTTCCATCCATCTTTACTTTGATAAAGCTGGTCAAAAGACTTATGAA
+AGACATTCTCTCTCTCATTTTGTTAACTTAGACAACCTGAGAGCTAATAACACTAAAGGTTCATTGCCTATTAATGTTATAGTTTTTGATGGTAAATCAA
+AATGTGAAGAATCATCTGCAAAATCAGCGTCTGTTTACTACAGTCAGCTTATGTGTCAACCTATACTGTTACTAGATCAGGCATTAGTGTCTGATGTTGG
+TGATAGTGCGGAAGTTGCAGTTAAAATGTTTGATGCTTACGTTAATACGTTTTCATCAACTTTTAACGTACCAATGGAAAAACTCAAAACACTAGTTGCA
+ACTGCAGAAGCTGAACTTGCAAAGAATGTGTCCTTAGACAATGTCTTATCTACTTTTATTTCAGCAGCTCGGCAAGGGTTTGTTGATTCAGATGTAGAAA
+CTAAAGATGTTGTTGAATGTCTTAAATTGTCACATCAATCTGACATAGAAGTTACTGGCGATAGTTGTAATAACTATATGCTCACCTATAACAAAGTTGA
+AAACATGACACCCCGTGACCTTGGTGCTTGTATTGACTGTAGTGCGCGTCATATTAATGCGCAGGTAGCAAAAAGTCACAACATTGCTTTGATATGGAAC
+GTTAAAGATTTCATGTCATTGTCTGAACAACTACGAAAACAAATACGTAGTGCTGCTAAAAAGAATAACTTACCTTTTAAGTTGACATGTGCAACTACTA
+GACAAGTTGTTAATGTTGTAACAACAAAGATAGCACTTAAGGGTGGTAAAATTGTTAATAATTGGTTGAAGCAGTTAATTAAAGTTACACTTGTGTTCCT
+TTTTGTTGCTGCTATTTTCTATTTAATAACACCTGTTCATGTCATGTCTAAACATACTGACTTTTCAAGTGAAATCATAGGATACAAGGCTATTGATGGT
+GGTGTCACTCGTGACATAGCATCTACAGATACTTGTTTTGCTAACAAACATGCTGATTTTGACACATGGTTTAGCCAGCGTGGTGGTAGTTATACTAATG
+ACAAAGCTTGCCCATTGATTGCTGCAGTCATAACAAGAGAAGTGGGTTTTGTCGTGCCTGGTTTGCCTGGCACGATATTACGCACAACTAATGGTGACTT
+TTTGCATTTCTTACCTAGAGTTTTTAGTGCAGTTGGTAACATCTGTTACACACCATCAAAACTTATAGAGTACACTGACTTTGCAACATCAGCTTGTGTT
+TTGGCTGCTGAATGTACAATTTTTAAAGATGCTTCTGGTAAGCCAGTACCATATTGTTATGATACCAATGTACTAGAAGGTTCTGTTGCTTATGAAAGTT
+TACGCCCTGACACACGTTATGTGCTCATGGATGGCTCTATTATTCAATTTCCTAACACCTACCTTGAAGGTTCTGTTAGAGTGGTAACAACTTTTGATTC
+TGAGTACTGTAGGCACGGCACTTGTGAAAGATCAGAAGCTGGTGTTTGTGTATCTACTAGTGGTAGATGGGTACTTAACAATGATTATTACAGATCTTTA
+CCAGGAGTTTTCTGTGGTGTAGATGCTGTAAATTTACTTACTAATATGTTTACACCACTAATTCAACCTATTGGTGCTTTGGACATATCAGCATCTATAG
+TAGCTGGTGGTATTGTAGCTATCGTAGTAACATGCCTTGCCTACTATTTTATGAGGTTTAGAAGAGCTTTTGGTGAATACAGTCATGTAGTTGCCTTTAA
+TACTTTACTATTCCTTATGTCATTCACTGTACTCTGTTTAACACCAGTTTACTCATTCTTACCTGGTGTTTATTCTGTTATTTACTTGTACTTGACATTT
+TATCTTACTAATGATGTTTCTTTTTTAGCACATATTCAGTGGATGGTTATGTTCACACCTTTAGTACCTTTCTGGATAACAATTGCTTATATCATTTGTA
+TTTCCACAAAGCATTTCTATTGGTTCTTTAGTAATTACCTAAAGAGACGTGTAGTCTTTAATGGTGTTTCCTTTAGTACTTTTGAAGAAGCTGCGCTGTG
+CACCTTTTTGTTAAATAAAGAAATGTATCTAAAGTTGCGTAGTGATGTGCTATTACCTCTTACGCAATATAATAGATACTTAGCTCTTTATAATAAGTAC
+AAGTATTTTAGTGGAGCAATGGATACAACTAGCTACAGAGAAGCTGCTTGTTGTCATCTCGCAAAGGCTCTCAATGACTTCAGTAACTCAGGTTCTGATG
+TTCTTTACCAACCACCACAAACCTCTATCACCTCAGCTGTTTTGCAGAGTGGTTTTAGAAAAATGGCATTCCCATCTGGTAAAGTTGAGGGTTGTATGGT
+ACAAGTAACTTGTGGTACAACTACACTTAACGGTCTTTGGCTTGATGACGTAGTTTACTGTCCAAGACATGTGATCTGCACCTCTGAAGACATGCTTAAC
+CCTAATTATGAAGATTTACTCATTCGTAAGTCTAATCATAATTTCTTGGTACAGGCTGGTAATGTTCAACTCAGGGTTATTGGACATTCTATGCAAAATT
+GTGTACTTAAGCTTAAGGTTGATACAGCCAATCCTAAGACACCTAAGTATAAGTTTGTTCGCATTCAACCAGGACAGACTTTTTCAGTGTTAGCTTGTTA
+CAATGGTTCACCATCTGGTGTTTACCAATGTGCTATGAGGCCCAATTTCACTATTAAGGGTTCATTCCTTAATGGTTCATGTGGTAGTGTTGGTTTTAAC
+ATAGATTATGACTGTGTCTCTTTTTGTTACATGCACCATATGGAATTACCAACTGGAGTTCATGCTGGCACAGACTTAGAAGGTAACTTTTATGGACCTT
+TTGTTGACAGGCAAACAGCACAAGCAGCTGGTACGGACACAACTATTACAGTTAATGTTTTAGCTTGGTTGTACGCTGCTGTTATAAATGGAGACAGGTG
+GTTTCTCAATCGATTTACCACAACTCTTAATGACTTTAACCTTGTGGCTATGAAGTACAATTATGAACCTCTAACACAAGACCATGTTGACATACTAGGA
+CCTCTTTCTGCTCAAACTGGAATTGCCGTTTTAGATATGTGTGCTTCATTAAAAGAATTACTGCAAAATGGTATGAATGGACGTACCATATTGGGTAGTG
+CTTTATTAGAAGATGAATTTACACCTTTTGATGTTGTTAGACAATGCTCAGGTGTTACTTTCCAAAGTGCAGTGAAAAGAACAATCAAGGGTACACACCA
+CTGGTTGTTACTCACAATTTTGACTTCACTTTTAGTTTTAGTCCAGAGTACTCAATGGTCTTTGTTCTTTTTTTTGTATGAAAATGCCTTTTTACCTTTT
+GCTATGGGTATTATTGCTATGTCTGCTTTTGCAATGATGTTTGTCAAACATAAGCATGCATTTCTCTGTTTGTTTTTGTTACCTTCTCTTGCCACTGTAG
+CTTATTTTAATATGGTCTATATGCCTGCTAGTTGGGTGATGCGTATTATGACATGGTTGGATATGGTTGATACTAGTTTGTCTGGTTTTAAGCTAAAAGA
+CTGTGTTATGTATGCATCAGCTGTAGTGTTACTAATCCTTATGACAGCAAGAACTGTGTATGATGATGGTGCTAGGAGAGTGTGGACACTTATGAATGTC
+TTGACACTCGTTTATAAAGTTTATTATGGTAATGCTTTAGATCAAGCCATTTCCATGTGGGCTCTTATAATCTCTGTTACTTCTAACTACTCAGGTGTAG
+TTACAACTGTCATGTTTTTGGCCAGAGGTATTGTTTTTATGTGTGTTGAGTATTGCCCTATTTTCTTCATAACTGGTAATACACTTCAGTGTATAATGCT
+AGTTTATTGTTTCTTAGGCTATTTTTGTACTTGTTACTTTGGCCTCTTTTGTTTACTCAACCGCTACTTTAGACTGACTCTTGGTGTTTATGATTACTTA
+GTTTCTACACAGGAGTTTAGATATATGAATTCACAGGGACTACTCCCACCCAAGAATAGCATAGATGCCTTCAAACTCAACATTAAATTGTTGGGTGTTG
+GTGGCAAACCTTGTATCAAAGTAGCCACTGTACAGTCTAAAATGTCAGATGTAAAGTGCACATCAGTAGTCTTACTCTCAGTTTTGCAACAACTCAGAGT
+AGAATCATCATCTAAATTGTGGGCTCAATGTGTCCAGTTACACAATGACATTCTCTTAGCTAAAGATACTACTGAAGCCTTTGAAAAAATGGTTTCACTA
+CTTTCTGTTTTGCTTTCCATGCAGGGTGCTGTAGACATAAACAAGCTTTGTGAAGAAATGCTGGACAACAGGGCAACCTTACAAGCTATAGCCTCAGAGT
+TTAGTTCCCTTCCATCATATGCAGCTTTTGCTACTGCTCAAGAAGCTTATGAGCAGGCTGTTGCTAATGGTGATTCTGAAGTTGTTCTTAAAAAGTTGAA
+GAAGTCTTTGAATGTGGCTAAATCTGAATTTGACCGTGATGCAGCCATGCAACGTAAGTTGGAAAAGATGGCTGATCAAGCTATGACCCAAATGTATAAA
+CAGGCTAGATCTGAGGACAAGAGGGCAAAAGTTACTAGTGCTATGCAGACAATGCTTTTCACTATGCTTAGAAAGTTGGATAATGATGCACTCAACAACA
+TTATCAACAATGCAAGAGATGGTTGTGTTCCCTTGAACATAATACCTCTTACAACAGCAGCCAAACTAATGGTTGTCATACCAGACTATAACACATATAA
+AAATACGTGTGATGGTACAACATTTACTTATGCATCAGCATTGTGGGAAATCCAACAGGTTGTAGATGCAGATAGTAAAATTGTTCAACTTAGTGAAATT
+AGTATGGACAATTCACCTAATTTAGCATGGCCTCTTATTGTAACAGCTTTAAGGGCCAATTCTGCTGTCAAATTACAGAATAATGAGCTTAGTCCTGTTG
+CACTACGACAGATGTCTTGTGCTGCCGGTACTACACAAACTGCTTGCACTGATGACAATGCGTTAGCTTACTACAACACAACAAAGGGAGGTAGGTTTGT
+ACTTGCACTGTTATCCGATTTACAGGATTTGAAATGGGCTAGATTCCCTAAGAGTGATGGAACTGGTACTATCTATACAGAACTGGAACCACCTTGTAGG
+TTTGTTACAGACACACCTAAAGGTCCTAAAGTGAAGTATTTATACTTTATTAAAGGATTAAACAACCTAAATAGAGGTATGGTACTTGGTAGTTTAGCTG
+CCACAGTACGTCTACAAGCTGGTAATGCAACAGAAGTGCCTGCCAATTCAACTGTATTATCTTTCTGTGCTTTTGCTGTAGATGCTGCTAAAGCTTACAA
+AGATTATCTAGCTAGTGGGGGACAACCAATCACTAATTGTGTTAAGATGTTGTGTACACACACTGGTACTGGTCAGGCAATAACAGTTACACCGGAAGCC
+AATATGGATCAAGAATCCTTTGGTGGTGCATCGTGTTGTCTGTACTGCCGTTGCCACATAGATCATCCAAATCCTAAAGGATTTTGTGACTTAAAAGGTA
+AGTATGTACAAATACCTACAACTTGTGCTAATGACCCTGTGGGTTTTACACTTAAAAACACAGTCTGTACCGTCTGCGGTATGTGGAAAGGTTATGGCTG
+TAGTTGTGATCAACTCCGCGAACCCATGCTTCAGTCAGCTGATGCACAATCGTTTTTAAACGGGTTTGCGGTGTAAGTGCAGCCCGTCTTACACCGTGCG
+GCACAGGCACTAGTACTGATGTCGTATACAGGGCTTTTGACATCTACAATGATAAAGTAGCTGGTTTTGCTAAATTCCTAAAAACTAATTGTTGTCGCTT
+CCAAGAAAAGGACGAAGATGACAATTTAATTGATTCTTACTTTGTAGTTAAGAGACACACTTTCTCTAACTACCAACATGAAGAAACAATTTATAATTTA
+CTTAAGGATTGTCCAGCTGTTGCTAAACATGACTTCTTTAAGTTTAGAATAGACGGTGACATGGTACCACATATATCACGTCAACGTCTTACTAAATACA
+CAATGGCAGACCTCGTCTATGCTTTAAGGCATTTTGATGAAGGTAATTGTGACACATTAAAAGAAATACTTGTCACATACAATTGTTGTGATGATGATTA
+TTTCAATAAAAAGGACTGGTATGATTTTGTAGAAAACCCAGATATATTACGCGTATACGCCAACTTAGGTGAACGTGTACGCCAAGCTTTGTTAAAAACA
+GTACAATTCTGTGATGCCATGCGAAATGCTGGTATTGTTGGTGTACTGACATTAGATAATCAAGATCTCAATGGTAACTGGTATGATTTCGGTGATTTCA
+TACAAACCACGCCAGGTAGTGGAGTTCCTGTTGTAGATTCTTATTATTCATTGTTAATGCCTATATTAACCTTGACCAGGGCTTTAACTGCAGAGTCACA
+TGTTGACACTGACTTAACAAAGCCTTACATTAAGTGGGATTTGTTAAAATATGACTTCACGGAAGAGAGGTTAAAACTCTTTGACCGTTATTTTAAATAT
+TGGGATCAGACATACCACCCAAATTGTGTTAACTGTTTGGATGACAGATGCATTCTGCATTGTGCAAACTTTAATGTTTTATTCTCTACAGTGTTCCCAC
+TTACAAGTTTTGGACCACTAGTGAGAAAAATATTTGTTGATGGTGTTCCATTTGTAGTTTCAACTGGATACCACTTCAGAGAGCTAGGTGTTGTACATAA
+TCAGGATGTAAACTTACATAGCTCTAGACTTAGTTTTAAGGAATTACTTGTGTATGCTGCTGACCCTGCTATGCACGCTGCTTCTGGTAATCTATTACTA
+GATAAACGCACTACGTGCTTTTCAGTAGCTGCACTTACTAACAATGTTGCTTTTCAAACTGTCAAACCCGGTAATTTTAACAAAGACTTCTATGACTTTG
+CTGTGTCTAAGGGTTTCTTTAAGGAAGGAAGTTCTGTTGAATTAAAACACTTCTTCTTTGCTCAGGATGGTAATGCTGCTATCAGCGATTATGACTACTA
+TCGTTATAATCTACCAACAATGTGTGATATCAGACAACTACTATTTGTAGTTGAAGTTGTTGATAAGTACTTTGATTGTTACGATGGTGGCTGTATTAAT
+GCTAACCAAGTCATCGTCAACAACCTAGACAAATCAGCTGGTTTTCCATTTAATAAATGGGGTAAGGCTAGACTTTATTATGATTCAATGAGTTATGAGG
+ATCAAGATGCACTTTTCGCATATACAAAACGTAATGTCATCCCTACTATAACTCAAATGAATCTTAAGTATGCCATTAGTGCAAAGAATAGAGCTCGCAC
+CGTAGCTGGTGTCTCTATCTGTAGTACTATGACCAATAGACAGTTTCATCAAAAATTATTGAAATCAATAGCCGCCACTAGAGGAGCTACTGTAGTAATT
+GGAACAAGCAAATTCTATGGTGGTTGGCACAACATGTTAAAAACTGTTTATAGTGATGTAGAAAACCCTCACCTTATGGGTTGGGATTATCCTAAATGTG
+ATAGAGCCATGCCTAACATGCTTAGAATTATGGCCTCACTTGTTCTTGCTCGCAAACATACAACGTGTTGTAGCTTGTCACACCGTTTCTATAGATTAGC
+TAATGAGTGTGCTCAAGTATTGAGTGAAATGGTCATGTGTGGCGGTTCACTATATGTTAAACCAGGTGGAACCTCATCAGGAGATGCCACAACTGCTTAT
+GCTAATAGTGTTTTTAACATTTGTCAAGCTGTCACGGCCAATGTTAATGCACTTTTATCTACTGATGGTAACAAAATTGCCGATAAGTATGTCCGCAATT
+TACAACACAGACTTTATGAGTGTCTCTATAGAAATAGAGATGTTGACACAGACTTTGTGAATGAGTTTTACGCATATTTGCGTAAACATTTCTCAATGAT
+GATACTCTCTGACGATGCTGTTGTGTGTTTCAATAGCACTTATGCATCTCAAGGTCTAGTGGCTAGCATAAAGAACTTTAAGTCAGTTCTTTATTATCAA
+AACAATGTTTTTATGTCTGAAGCAAAATGTTGGACTGAGACTGACCTTACTAAAGGACCTCATGAATTTTGCTCTCAACATACAATGCTAGTTAAACAGG
+GTGATGATTATGTGTACCTTCCTTACCCAGATCCATCAAGAATCCTAGGGGCCGGCTGTTTTGTAGATGATATCGTAAAAACAGATGGTACACTTATGAT
+TGAACGGTTCGTGTCTTTAGCTATAGATGCTTACCCACTTACTAAACATCCTAATCAGGAGTATGCTGATGTCTTTCATTTGTACTTACAATACATAAGA
+AAGCTACATGATGAGTTAACAGGACACATGTTAGACATGTATTCTGTTATGCTTACTAATGATAACACTTCAAGGTATTGGGAACCTGAGTTTTATGAGG
+CTATGTACACACCGCATACAGTCTTACAGGCTGTTGGGGCTTGTGTTCTTTGCAATTCACAGACTTCATTAAGATGTGGTGCTTGCATACGTAGACCATT
+CTTATGTTGTAAATGCTGTTACGACCATGTCATATCAACATCACATAAATTAGTCTTGTCTGTTAATCCGTATGTTTGCAATGCTCCAGGTTGTGATGTC
+ACAGATGTGACTCAACTTTACTTAGGAGGTATGAGCTATTATTGTAAATCACATAAACCACCCATTAGTTTTCCATTGTGTGCTAATGGACAAGTTTTTG
+GTTTATATAAAAATACATGTGTTGGTAGCGATAATGTTACTGACTTTAATGCAATTGCAACATGTGACTGGACAAATGCTGGTGATTACATTTTAGCTAA
+CACCTGTACTGAAAGACTCAAGCTTTTTGCAGCAGAAACGCTCAAAGCTACTGAGGAGACATTTAAACTGTCTTATGGTATTGCTACTGTACGTGAAGTG
+CTGTCTGACAGAGAATTACATCTTTCATGGGAAGTTGGTAAACCTAGACCACCACTTAACCGAAATTATGTCTTTACTGGTTATCGTGTAACTAAAAACA
+GTAAAGTACAAATAGGAGAGTACACCTTTGAAAAAGGTGACTATGGTGATGCTGTTGTTTACCGAGGTACAACAACTTACAAATTAAATGTTGGTGATTA
+TTTTGTGCTGACATCACATACAGTAATGCCATTAAGTGCACCTACACTAGTGCCACAAGAGCACTATGTTAGAATTACTGGCTTATACCCAACACTCAAT
+ATCTCAGATGAGTTTTCTAGCAATGTTGCAAATTATCAAAAGGTTGGTATGCAAAAGTATTCTACACTCCAGGGACCACCTGGTACTGGTAAGAGTCATT
+TTGCTATTGGCCTAGCTCTCTACTACCCTTCTGCTCGCATAGTGTATACAGCTTGCTCTCATGCCGCTGTTGATGCACTATGTGAGAAGGCATTAAAATA
+TTTGCCTATAGATAAATGTAGTAGAATTATACCTGCACGTGCTCGTGTAGAGTGTTTTGATAAATTCAAAGTGAATTCAACATTAGAACAGTATGTCTTT
+TGTACTGTAAATGCATTGCCTGAGACGACAGCAGATATAGTTGTCTTTGATGAAATTTCAATGGCCACAAATTATGATTTGAGTGTTGTCAATGCCAGAT
+TACGTGCTAAGCACTATGTGTACATTGGCGACCCTGCTCAATTACCTGCACCACGCACATTGCTAACTAAGGGCACACTAGAACCAGAATATTTCAATTC
+AGTGTGTAGACTTATGAAAACTATAGGTCCAGACATGTTCCTCGGAACTTGTCGGCGTTGTCCTGCTGAAATTGTTGACACTGTGAGTGCTTTGGTTTAT
+GATAATAAGCTTAAAGCACATAAAGACAAATCAGCTCAATGCTTTAAAATGTTTTATAAGGGTGTTATCACGCATGATGTTTCATCTGCAATTAACAGGC
+CACAAATAGGCGTGGTAAGAGAATTCCTTACACGTAACCCTGCTTGGAGAAAAGCTGTCTTTATTTCACCTTATAATTCACAGAATGCTGTAGCCTCAAA
+GATTTTGGGACTACCAACTCAAACTGTTGATTCATCACAGGGCTCAGAATATGACTATGTCATATTCACTCAAACCACTGAAACAGCTCACTCTTGTAAT
+GTAAACAGATTTAATGTTGCTATTACCAGAGCAAAAGTAGGCATACTTTGCATAATGTCTGATAGAGACCTTTATGACAAGTTGCAATTTACAAGTCTTG
+AAATTCCACGTAGGAATGTGGCAACTTTACAAGCTGAAAATGTAACAGGACTCTTTAAAGATTGTAGTAAGGTAATCACTGGGTTACATCCTACACAGGC
+ACCTACACACCTCAGTGTTGACACTAAATTCAAAACTGAAGGTTTATGTGTTGACATACCTGGCATACCTAAGGACATGACCTATAGAAGACTCATCTCT
+ATGATGGGTTTTAAAATGAATTATCAAGTTAATGGTTACCCTAACATGTTTATCACCCGCGAAGAAGCTATAAGACATGTACGTGCATGGATTGGCTTCG
+ATGTCGAGGGGTGTCATGCTACTAGAGAAGCTGTTGGTACCAATTTACCTTTACAGCTAGGTTTTTCTACAGGTGTTAACCTAGTTGCTGTACCTACAGG
+TTATGTTGATACACCTAATAATACAGATTTTTCCAGAGTTAGTGCTAAACCACCGCCTGGAGATCAATTTAAACACCTCATACCACTTATGTACAAAGGA
+CTTCCTTGGAATGTAGTGCGTATAAAGATTGTACAAATGTTAAGTGACACACTTAAAAATCTCTCTGACAGAGTCGTATTTGTCTTATGGGCACATGGCT
+TTGAGTTGACATCTATGAAGTATTTTGTGAAAATAGGACCTGAGCGCACCTGTTGTCTATGTGATAGACGTGCCACATGCTTTTCCACTGCTTCAGACAC
+TTATGCCTGTTGGCATCATTCTATTGGATTTGATTACGTCTATAATCCGTTTATGATTGATGTTCAACAATGGGGTTTTACAGGTAACCTACAAAGCAAC
+CATGATTTGTATTGTCAAGTCCATGGTAATGCACATGTAGCTAGTTGTGATGCAATCATGACTAGGTGTCTAGCTGTCCACGAGTGCTTTGTTAAGCGTG
+TTGACTGGACTATTGAATATCCTATAATTGGTGATGAACTGAAGATTAATGCGGCTTGTAGAAAGGTTCAACACATGGTTGTTAAAGCTGCATTATTAGC
+AGACAAATTCCCAGTTCTTCACGACATTGGTAACCCTAAAGCTATTAAGTGTGTACCTCAAGCTGATGTAGAATGGAAGTTCTATGATGCACAGCCTTGT
+AGTGACAAAGCTTATAAAATAGAAGAATTATTCTATTCTTATGCCACACATTCTGACAAATTCACAGATGGTGTATGCCTATTTTGGAATTGCAATGTCG
+ATAGATATCCTGCTAATTCCATTGTTTGTAGATTTGACACTAGAGTGCTATCTAACCTTAACTTGCCTGGTTGTGATGGTGGCAGTTTGTATGTAAATAA
+ACATGCATTCCACACACCAGCTTTTGATAAAAGTGCTTTTGTTAATTTAAAACAATTACCATTTTTCTATTACTCTGACAGTCCATGTGAGTCTCATGGA
+AAACAAGTAGTGTCAGATATAGATTATGTACCACTAAAGTCTGCTACGTGTATAACACGTTGCAATTTAGGTGGTGCTGTCTGTAGACATCATGCTAATG
+AGTACAGATTGTATCTCGATGCTTATAACATGATGATCTCAGCTGGCTTTAGCTTGTGGGTTTACAAACAATTTGATACTTATAACCTCTGGAACACTTT
+TACAAGACTTCAGAGTTTAGAAAATGTGGCTTTTAATGTTGTAAATAAGGGACACTTTGATGGACAACAGGGTGAAGTACCAGTTTCTATCATTAATAAC
+ACTGTTTACACAAAAGTTGATGGTGTTGATGTAGAATTGTTTGAAAATAAAACAACATTACCTGTTAATGTAGCATTTGAGCTTTGGGCTAAGCGCAACA
+TTAAACCAGTACCAGAGGTGAAAATACTCAATAATTTGGGTGTGGACATTGCTGCTAATACTGTGATCTGGGACTACAAAAGAGATGCTCCAGCACATAT
+ATCTACTATTGGTGTTTGTTCTATGACTGACATAGCCAAGAAACCAACTGAAACGATTTGTGCACCACTCACTGTCTTTTTTGATGGTAGAGTTGATGGT
+CAAGTAGACTTATTTAGAAATGCCCGTAATGGTGTTCTTATTACAGAAGGTAGTGTTAAAGGTTTACAACCATCTGTAGGTCCCAAACAAGCTAGTCTTA
+ATGGAGTCACATTAATTGGAGAAGCCGTAAAAACACAGTTCAATTATTATAAGAAAGTTGATGGTGTTGTCCAACAATTACCTGAAACTTACTTTACTCA
+GAGTAGAAATTTACAAGAATTTAAACCCAGGAGTCAAATGGAAATTGATTTCTTAGAATTAGCTATGGATGAATTCATTGAACGGTATAAATTAGAAGGC
+TATGCCTTCGAACATATCGTTTATGGAGATTTTAGTCATAGTCAGTTAGGTGGTTTACATCTACTGATTGGACTAGCTAAACGTTTTAAGGAATCACCTT
+TTGAATTAGAAGATTTTATTCCTATGGACAGTACAGTTAAAAACTATTTCATAACAGATGCGCAAACAGGTTCATCTAAGTGTGTGTGTTCTGTTATTGA
+TTTATTACTTGATGATTTTGTTGAAATAATAAAATCCCAAGATTTATCTGTAGTTTCTAAGGTTGTCAAAGTGACTATTGACTATACAGAAATTTCATTT
+ATGCTTTGGTGTAAAGATGGCCATGTAGAAACATTTTACCCAAAATTACAATCTAGTCAAGCGTGGCAACCGGGTGTTGCTATGCCTAATCTTTACAAAA
+TGCAAAGAATGCTATTAGAAAAGTGTGACCTTCAAAATTATGGTGATAGTGCAACATTACCTAAAGGCATAATGATGAATGTCGCAAAATATACTCAACT
+GTGTCAATATTTAAACACATTAACATTAGCTGTACCCTATAATATGAGAGTTATACATTTTGGTGCTGGTTCTGATAAAGGAGTTGCACCAGGTACAGCT
+GTTTTAAGACAGTGGTTGCCTACGGGTACGCTGCTTGTCGATTCAGATCTTAATGACTTTGTCTCTGATGCAGATTCAACTTTGATTGGTGATTGTGCAA
+CTGTACATACAGCTAATAAATGGGATCTCATTATTAGTGATATGTACGACCCTAAGACTAAAAATGTTACAAAAGAAAATGACTCTAAAGAGGGTTTTTT
+CACTTACATTTGTGGGTTTATACAACAAAAGCTAGCTCTTGGAGGTTCCGTGGCTATAAAGATAACAGAACATTCTTGGAATGCTGATCTTTATAAGCTC
+ATGGGACACTTCGCATGGTGGACAGCCTTTGTTACTAATGTGAATGCGTCATCATCTGAAGCATTTTTAATTGGATGTAATTATCTTGGCAAACCACGCG
+AACAAATAGATGGTTATGTCATGCATGCAAATTACATATTTTGGAGGAATACAAATCCAATTCAGTTGTCTTCCTATTCTTTATTTGACATGAGTAAATT
+TCCCCTTAAATTAAGGGGTACTGCTGTTATGTCTTTAAAAGAAGGTCAAATCAATGATATGATTTTATCTCTTCTTAGTAAAGGTAGACTTATAATTAGA
+GAAAACAACAGAGTTGTTATTTCTAGTGATGTTCTTGTTAACAACTAAACGAACAATGTTTGTTTTTCTTGTTTTATTGCCACTAGTCTCTAGTCAGTGT
+GTTAATCTTACAACCAGAACTCAATTACCCCCTGCATACACTAATTCTTTCACACGTGGTGTTTATTACCCTGACAAAGTTTTCAGATCCTCAGTTTTAC
+ATTCAACTCAGGACTTGTTCTTACCTTTCTTTTCCAATGTTACTTGGTTCCATGCTATACATGTCTCTGGGACCAATGGTACTAAGAGGTTTGATAACCC
+TGTCCTACCATTTAATGATGGTGTTTATTTTGCTTCCACTGAGAAGTCTAACATAATAAGAGGCTGGATTTTTGGTACTACTTTAGATTCGAAGACCCAG
+TCCCTACTTATTGTTAATAACGCTACTAATGTTGTTATTAAAGTCTGTGAATTTCAATTTTGTAATGATCCATTTTTGGGTGTTTATTACCACAAAAACA
+ACAAAAGTTGGATGGAAAGTGAGTTCAGAGTTTATTCTAGTGCGAATAATTGCACTTTTGAATATGTCTCTCAGCCTTTTCTTATGGACCTTGAAGGAAA
+ACAGGGTAATTTCAAAAATCTTAGGGAATTTGTGTTTAAGAATATTGATGGTTATTTTAAAATATATTCTAAGCACACGCCTATTAATTTAGTGCGTGAT
+CTCCCTCAGGGTTTTTCGGCTTTAGAACCATTGGTAGATTTGCCAATAGGTATTAACATCACTAGGTTTCAAACTTTACTTGCTTTACATAGAAGTTATT
+TGACTCCTGGTGATTCTTCTTCAGGTTGGACAGCTGGTGCTGCAGCTTATTATGTGGGTTATCTTCAACCTAGGACTTTTCTATTAAAATATAATGAAAA
+TGGAACCATTACAGATGCTGTAGACTGTGCACTTGACCCTCTCTCAGAAACAAAGTGTACGTTGAAATCCTTCACTGTAGAAAAAGGAATCTATCAAACT
+TCTAACTTTAGAGTCCAACCAACAGAATCTATTGTTAGATTTCCTAATATTACAAACTTGTGCCCTTTTGGTGAAGTTTTTAACGCCACCAGATTTGCAT
+CTGTTTATGCTTGGAACAGGAAGAGAATCAGCAACTGTGTTGCTGATTATTCTGTCCTATATAATTCCGCATCATTTTCCACTTTTAAGTGTTATGGAGT
+GTCTCCTACTAAATTAAATGATCTCTGCTTTACTAATGTCTATGCAGATTCATTTGTAATTAGAGGTGATGAAGTCAGACAAATCGCTCCAGGGCAAACT
+GGAAAGATTGCTGATTATAATTATAAATTACCAGATGATTTTACAGGCTGCGTTATAGCTTGGAATTCTAACAATCTTGATTCTAAGGTTGGTGGTAATT
+ATAATTACCTGTATAGATTGTTTAGGAAGTCTAATCTCAAACCTTTTGAGAGAGATATTTCAACTGAAATCTATCAGGCCGGTAGCACACCTTGTAATGG
+TGTTGAAGGTTTTAATTGTTACTTTCCTTTACAATCATATGGTTTCCAACCCACTAATGGTGTTGGTTACCAACCATACAGAGTAGTAGTACTTTCTTTT
+GAACTTCTACATGCACCAGCAACTGTTTGTGGACCTAAAAAGTCTACTAATTTGGTTAAAAACAAATGTGTCAATTTCAACTTCAATGGTTTAACAGGCA
+CAGGTGTTCTTACTGAGTCTAACAAAAAGTTTCTGCCTTTCCAACAATTTGGCAGAGACATTGCTGACACTACTGATGCTGTCCGTGATCCACAGACACT
+TGAGATTCTTGACATTACACCATGTTCTTTTGGTGGTGTCAGTGTTATAACACCAGGAACAAATACTTCTAACCAGGTTGCTGTTCTTTATCAGGGTGTT
+AACTGCACAGAAGTCCCTGTTGCTATTCATGCAGATCAACTTACTCCTACTTGGCGTGTTTATTCTACAGGTTCTAATGTTTTTCAAACACGTGCAGGCT
+GTTTAATAGGGGCTGAACATGTCAACAACTCATATGAGTGTGACATACCCATTGGTGCAGGTATATGCGCTAGTTATCAGACTCAGACTAATTCTCCTCG
+GCGGGCACGTAGTGTAGCTAGTCAATCCATCATTGCCTACACTATGTCACTTGGTGCAGAAAATTCAGTTGCTTACTCTAATAACTCTATTGCCATACCC
+ACAAATTTTACTATTAGTGTTACCACAGAAATTCTACCAGTGTCTATGACCAAGACATCAGTAGATTGTACAATGTACATTTGTGGTGATTCAACTGAAT
+GCAGCAATCTTTTGTTGCAATATGGCAGTTTTTGTACACAATTAAACCGTGCTTTAACTGGAATAGCTGTTGAACAAGACAAAAACACCCAAGAAGTTTT
+TGCACAAGTCAAACAAATTTACAAAACACCACCAATTAAAGATTTTGGTGGTTTTAATTTTTCACAAATATTACCAGATCCATCAAAACCAAGCAAGAGG
+TCATTTATTGAAGATCTACTTTTCAACAAAGTGACACTTGCAGATGCTGGCTTCATCAAACAATATGGTGATTGCCTTGGTGATATTGCTGCTAGAGACC
+TCATTTGTGCACAAAAGTTTAACGGCCTTACTGTTTTGCCACCTTTGCTCACAGATGAAATGATTGCTCAATACACTTCTGCACTGTTAGCGGGTACAAT
+CACTTCTGGTTGGACCTTTGGTGCAGGTGCTGCATTACAAATACCATTTGCTATGCAAATGGCTTATAGGTTTAATGGTATTGGAGTTACACAGAATGTT
+CTCTATGAGAACCAAAAATTGATTGCCAACCAATTTAATAGTGCTATTGGCAAAATTCAAGACTCACTTTCTTCCACAGCAAGTGCACTTGGAAAACTTC
+AAGATGTGGTCAACCAAAATGCACAAGCTTTAAACACGCTTGTTAAACAACTTAGCTCCAATTTTGGTGCAATTTCAAGTGTTTTAAATGATATCCTTTC
+ACGTCTTGACAAAGTTGAGGCTGAAGTGCAAATTGATAGGTTGATCACAGGCAGACTTCAAAGTTTGCAGACATATGTGACTCAACAATTAATTAGAGCT
+GCAGAAATCAGAGCTTCTGCTAATCTTGCTGCTACTAAAATGTCAGAGTGTGTACTTGGACAATCAAAAAGAGTTGATTTTTGTGGAAAGGGCTATCATC
+TTATGTCCTTCCCTCAGTCAGCACCTCATGGTGTAGTCTTCTTGCATGTGACTTATGTCCCTGCACAAGAAAAGAACTTCACAACTGCTCCTGCCATTTG
+TCATGATGGAAAAGCACACTTTCCTCGTGAAGGTGTCTTTGTTTCAAATGGCACACACTGGTTTGTAACACAAAGGAATTTTTATGAACCACAAATCATT
+ACTACAGACAACACATTTGTGTCTGGTAACTGTGATGTTGTAATAGGAATTGTCAACAACACAGTTTATGATCCTTTGCAACCTGAATTAGACTCATTCA
+AGGAGGAGTTAGATAAATATTTTAAGAATCATACATCACCAGATGTTGATTTAGGTGACATCTCTGGCATTAATGCTTCAGTTGTAAACATTCAAAAAGA
+AATTGACCGCCTCAATGAGGTTGCCAAGAATTTAAATGAATCTCTCATCGATCTCCAAGAACTTGGAAAGTATGAGCAGTATATAAAATGGCCATGGTAC
+ATTTGGCTAGGTTTTATAGCTGGCTTGATTGCCATAGTAATGGTGACAATTATGCTTTGCTGTATGACCAGTTGCTGTAGTTGTCTCAAGGGCTGTTGTT
+CTTGTGGATCCTGCTGCAAATTTGATGAAGACGACTCTGAGCCAGTGCTCAAAGGAGTCAAATTACATTACACATAAACGAACTTATGGATTTGTTTATG
+AGAATCTTCACAATTGGAACTGTAACTTTGAAGCAAGGTGAAATCAAGGATGCTACTCCTTCAGATTTTGTTCGCGCTACTGCAACGATACCGATACAAG
+CCTCACTCCCTTTCGGATGGCTTATTGTTGGCGTTGCACTTCTTGCTGTTTTTCAGAGCGCTTCCAAAATCATAACCCTCAAAAAGAGATGGCAACTAGC
+ACTCTCCAAGGGTGTTCACTTTGTTTGCAACTTGCTGTTGTTGTTTGTAACAGTTTACTCACACCTTTTGCTCGTTGCTGCTGGCCTTGAAGCCCCTTTT
+CTCTATCTTTATGCTTTAGTCTACTTCTTGCAGAGTATAAACTTTGTAAGAATAATAATGAGGCTTTGGCTTTGCTGGAAATGCCGTTCCAAAAACCCAT
+TACTTTATGATGCCAACTATTTTCTTTGCTGGCATACTAATTGTTACGACTATTGTATACCTTACAATAGTGTAACTTCTTCAATTGTCATTACTTCAGG
+TGATGGCACAACAAGTCCTATTTCTGAACATGACTACCAGATTGGTGGTTATACTGAAAAATGGGAATCTGGAGTAAAAGACTGTGTTGTATTACACAGT
+TACTTCACTTCAGACTATTACCAGCTGTACTCAACTCAATTGAGTACAGACACTGGTGTTGAACATGTTACCTTCTTCATCTACAATAAAATTGTTGATG
+AGCCTGAAGAACATGTCCAAATTCACACAATCGACGGTTCATCCGGAGTTGTTAATCCAGTAATGGAACCAATTTATGATGAACCGACGACGACTACTAG
+CGTGCCTTTGTAAGCACAAGCTGATGAGTACGAACTTATGTACTCATTCGTTTCGGAAGAGACAGGTACGTTAATAGTTAATAGCGTACTTCTTTTTCTT
+GCTTTCGTGGTATTCTTGCTAGTTACACTAGCCATCCTTACTGCGCTTCGATTGTGTGCGTACTGCTGCAATATTGTTAACGTGAGTCTTGTAAAACCTT
+CTTTTTACGTTTACTCTCGTGTTAAAAATCTGAATTCTTCTAGAGTTCCTGATCTTCTGGTCTAAACGAACTAAATATTATATTAGTTTTTCTGTTTGGA
+ACTTTAATTTTAGCCATGGCAGATTCCAACGGTACTATTACCGTTGAAGAGCTTAAAAAGCTCCTTGAACAATGGAACCTAGTAATAGGTTTCCTATTCC
+TTACATGGATTTGTCTTCTACAATTTGCCTATGCCAACAGGAATAGGTTTTTGTATATAATTAAGTTAATTTTCCTCTGGCTGTTATGGCCAGTAACTTT
+AGCTTGTTTTGTGCTTGCTGCTGTTTACAGAATAAATTGGATCACCGGTGGAATTGCTATCGCAATGGCTTGTCTTGTAGGCTTGATGTGGCTCAGCTAC
+TTCATTGCTTCTTTCAGACTGTTTGCGCGTACGCGTTCCATGTGGTCATTCAATCCAGAAACTAACATTCTTCTCAACGTGCCACTCCATGGCACTATTC
+TGACCAGACCGCTTCTAGAAAGTGAACTCGTAATCGGAGCTGTGATCCTTCGTGGACATCTTCGTATTGCTGGACACCATCTAGGACGCTGTGACATCAA
+GGACCTGCCTAAAGAAATCACTGTTGCTACATCACGAACGCTTTCTTATTACAAATTGGGAGCTTCGCAGCGTGTAGCAGGTGACTCAGGTTTTGCTGCA
+TACAGTCGCTACAGGATTGGCAACTATAAATTAAACACAGACCATTCCAGTAGCAGTGACAATATTGCTTTGCTTGTACAGTAAGTGACAACAGATGTTT
+CATCTCGTTGACTTTCAGGTTACTATAGCAGAGATATTACTAATTATTATGAGGACTTTTAAAGTTTCCATTTGGAATCTTGATTACATCATAAACCTCA
+TAATTAAAAATTTATCTAAGTCACTAACTGAGAATAAATATTCTCAATTAGATGAAGAGCAACCAATGGAGATTGATTAAACGAACATGAAAATTATTCT
+TTTCTTGGCACTGATAACACTCGCTACTTGTGAGCTTTATCACTACCAAGAGTGTGTTAGAGGTACAACAGTACTTTTAAAAGAACCTTGCTCTTCTGGA
+ACATACGAGGGCAATTCACCATTTCATCCTCTAGCTGATAACAAATTTGCACTGACTTGCTTTAGCACTCAATTTGCTTTTGCTTGTCCTGACGGCGTAA
+AACACGTCTATCAGTTACGTGCCAGATCAGTTTCACCTAAACTGTTCATCAGACAAGAGGAAGTTCAAGAACTTTACTCTCCAATTTTTCTTATTGTTGC
+GGCAATAGTGTTTATAACACTTTGCTTCACACTCAAAAGAAAGACAGAATGATTGAACTTTCATTAATTGACTTCTATTTGTGCTTTTTAGCCTTTCTGC
+TATTCCTTGTTTTAATTATGCTTATTATCTTTTGGTTCTCACTTGAACTGCAAGATCATAATGAAACTTGTCACGCCTAAACGAACATGAAATTTCTTGT
+TTTCTTAGGAATCATCACAACTGTAGCTGCATTTCACCAAGAATGTAGTTTACAGTCATGTACTCAACATCAACCATATGTAGTTGATGACCCGTGTCCT
+ATTCACTTCTATTCTAAATGGTATATTAGAGTAGGAGCTAGAAAATCAGCACCTTTAATTGAATTGTGCGTGGATGAGGCTGGTTCTAAATCACCCATTC
+AGTACATCGATATCGGTAATTATACAGTTTCCTGTTTACCTTTTACAATTAATTGCCAGGAACCTAAATTGGGTAGTCTTGTAGTGCGTTGTTCGTTCTA
+TGAAGACTTTTTAGAGTATCATGACGTTCGTGTTGTTTTAGATTTCATCTAAACGAACAAACTAAAATGTCTGATAATGGACCCCAAAATCAGCGAAATG
+CACCCCGCATTACGTTTGGTGGACCCTCAGATTCAACTGGCAGTAACCAGAATGGAGAACGCAGTGGGGCGCGATCAAAACAACGTCGGCCCCAAGGTTT
+ACCCAATAATACTGCGTCTTGGTTCACCGCTCTCACTCAACATGGCAAGGAAGACCTTAAATTCCCTCGAGGACAAGGCGTTCCAATTAACACCAATAGC
+AGTCCAGATGACCAAATTGGCTACTACCGAAGAGCTACCAGACGAATTCGTGGTGGTGACGGTAAAATGAAAGATCTCAGTCCAAGATGGTATTTCTACT
+ACCTAGGAACTGGGCCAGAAGCTGGACTTCCCTATGGTGCTAACAAAGACGGCATCATATGGGTTGCAACTGAGGGAGCCTTGAATACACCAAAAGATCA
+CATTGGCACCCGCAATCCTGCTAACAATGCTGCAATCGTGCTACAACTTCCTCAAGGAACAACATTGCCAAAAGGCTTCTACGCAGAAGGGAGCAGAGGC
+GGCAGTCAAGCCTCTTCTCGTTCCTCATCACGTAGTCGCAACAGTTCAAGAAATTCAACTCCAGGCAGCAGTAGGGGAACTTCTCCTGCTAGAATGGCTG
+GCAATGGCGGTGATGCTGCTCTTGCTTTGCTGCTGCTTGACAGATTGAACCAGCTTGAGAGCAAAATGTCTGGTAAAGGCCAACAACAACAAGGCCAAAC
+TGTCACTAAGAAATCTGCTGCTGAGGCTTCTAAGAAGCCTCGGCAAAAACGTACTGCCACTAAAGCATACAATGTAACACAAGCTTTCGGCAGACGTGGT
+CCAGAACAAACCCAAGGAAATTTTGGGGACCAGGAACTAATCAGACAAGGAACTGATTACAAACATTGGCCGCAAATTGCACAATTTGCCCCCAGCGCTT
+CAGCGTTCTTCGGAATGTCGCGCATTGGCATGGAAGTCACACCTTCGGGAACGTGGTTGACCTACACAGGTGCCATCAAATTGGATGACAAAGATCCAAA
+TTTCAAAGATCAAGTCATTTTGCTGAATAAGCATATTGACGCATACAAAACATTCCCACCAACAGAGCCTAAAAAGGACAAAAAGAAGAAGGCTGATGAA
+ACTCAAGCCTTACCGCAGAGACAGAAGAAACAGCAAACTGTGACTCTTCTTCCTGCTGCAGATTTGGATGATTTCTCCAAACAATTGCAACAATCCATGA
+GCAGTGCTGACTCAACTCAGGCCTAAACTCATGCAGACCACACAAGGCAGATGGGCTATATAAACGTTTTCGCTTTTCCGTTTACGATATATAGTCTACT
+CTTGTGCAGAATGAATTCTCGTAACTACATAGCACAAGTAGATGTAGTTAACTTTAATCTCACATAGCAATCTTTAATCAGTGTGTAACATTAGGGAGGA
+CTTGAAAGAGCCACCACATTTTCACCGAGGCCACGCGGAGTACGATCGAGTGTACAGTGAACAATGCTAGGGAGAGCTGCCTATATGGAAGAGCCCTAAT
+GTGTAAAATTAATTTTAGTAGTGCTATCC
+</script>
+
+<!-- Real reads: nf-core/test-datasets sarscov2/illumina/fastq/test_{1,2}.fastq.gz (100 pairs of ENA run ERR5069949), gzip then base64. -->
+<script type="text/plain" id="example-real-r1">
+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
+</script>
+<script type="text/plain" id="example-real-r2">
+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
+</script>
+
+<script>
+// Deterministic paired-end read simulator (NovaSeq-style binned qualities). Shared by the page and the tests.
+// Everything it produces is synthetic and labelled as such in the UI.
+(function (root) {
+  "use strict";
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const COMP = { A: "T", C: "G", G: "C", T: "A", N: "N" };
+  function revcomp(s) {
+    let out = "";
+    for (let i = s.length - 1; i >= 0; i--) out += COMP[s[i]] || "N";
+    return out;
+  }
+
+  // TruSeq read-through sequences: what each read runs into once the insert is shorter than the read.
+  const ADAPTER_R1 = "AGATCGGAAGAGCACACGTCTGAACTCCAGTCACATCACGATATCTCGTATGCCGTCTTCTGCTTG";
+  const ADAPTER_R2 = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTCGAGATCTGTGTAGATCTCGGTGGTCGCCGTATCATT";
+  // RTA3 quality bins on two-colour instruments: Q37, Q25, Q11, Q2.
+  const QCHAR = ["F", ":", ",", "#"];
+  const QERR = [0.0004, 0.004, 0.06, 0.3];
+  const SPORADIC = 0.015; // chance that any base outside a degraded tail is below Q30
+  const TAIL_LOW = 0.65; // share of bases below Q30 inside a degraded tail
+
+  function randomGenome(rng, length, gc) {
+    const out = new Array(length);
+    for (let i = 0; i < length; i++) {
+      const r = rng();
+      out[i] = r < gc / 2 ? "G" : r < gc ? "C" : r < gc + (1 - gc) / 2 ? "A" : "T";
+    }
+    return out.join("");
+  }
+
+  function gaussian(rng) {
+    let u = 0, v = 0;
+    while (u === 0) u = rng();
+    while (v === 0) v = rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  // Pick how often and how long the degraded tails are so that the expected %Q30 matches the target.
+  function tailModel(q30) {
+    const need = Math.max(0, 1 - q30 - SPORADIC) / TAIL_LOW; // expected degraded share of a read
+    const mean = Math.min(0.95, Math.max(0.3, need / 0.85));
+    return { prob: Math.min(1, need / mean), mean };
+  }
+
+  function simulateLibrary(opts) {
+    const o = Object.assign({
+      pairs: 4000, readLen: 150, insertMean: 320, insertSd: 60, q30R1: 0.93, q30R2: 0.9,
+      dupFrac: 0.02, contamFrac: 0, contamGC: 0.68, seed: 1, polyG: true,
+      instrument: "A01234", run: 87, flowcell: "HXXSIMDSXY", lane: 1, index: "ATCACGAT+AGATCTCG", first: 0,
+    }, opts);
+    const rng = mulberry32(o.seed);
+    const ref = o.ref.toUpperCase();
+    const contam = o.contamFrac > 0 ? randomGenome(mulberry32(o.seed ^ 0x9e3779b9), 60000, o.contamGC) : "";
+    const models = [tailModel(o.q30R1), tailModel(o.q30R2)];
+    const fragments = [];
+    const r1 = [], r2 = [];
+    const tiles = [1101, 1102, 1103, 1104, 2101, 2102, 2103, 2104];
+
+    function makeRead(template, adapter, which) {
+      // template: insert as read from this end (already oriented); read runs into adapter then poly-G
+      const L = o.readLen, m = models[which];
+      let seq = template.length >= L ? template.slice(0, L) : template + adapter;
+      if (seq.length < L) seq += o.polyG ? "G".repeat(L - seq.length) : randomGenome(rng, L - seq.length, 0.5);
+      else seq = seq.slice(0, L);
+      const pastInsert = Math.min(template.length + adapter.length, L);
+      let tailStart = L;
+      if (rng() < m.prob) {
+        const frac = Math.min(0.98, Math.max(0.02, m.mean + (rng() - 0.5) * Math.min(m.mean, 1 - m.mean) * 1.6));
+        tailStart = Math.round(L * (1 - frac));
+      }
+      const bases = new Array(L), quals = new Array(L);
+      for (let i = 0; i < L; i++) {
+        let q = 0;
+        if (i >= pastInsert && o.polyG) q = 0; // no-signal G is reported at high quality
+        else if (i >= tailStart) { const r = rng(); q = r < 1 - TAIL_LOW ? 0 : r < 0.68 ? 1 : r < 0.92 ? 2 : 3; }
+        else if (rng() < SPORADIC) q = rng() < 0.7 ? 1 : 2;
+        let b = seq[i];
+        if (q === 3 && rng() < 0.2) b = "N";
+        else if (rng() < QERR[q]) { const alt = "ACGT".replace(b, ""); b = alt[(rng() * alt.length) | 0]; }
+        bases[i] = b; quals[i] = QCHAR[q];
+      }
+      return [bases.join(""), quals.join("")];
+    }
+
+    for (let i = 0; i < o.pairs; i++) {
+      let frag;
+      if (fragments.length > 20 && rng() < o.dupFrac) frag = fragments[(rng() * fragments.length) | 0];
+      else {
+        const fromContam = rng() < o.contamFrac;
+        const genome = fromContam ? contam : ref;
+        let len = Math.round(o.insertMean + gaussian(rng) * o.insertSd);
+        len = Math.max(25, Math.min(len, genome.length - 1));
+        const start = (rng() * (genome.length - len + 1)) | 0;
+        frag = { g: fromContam ? 1 : 0, start, len, rev: rng() < 0.5 };
+        fragments.push(frag);
+      }
+      const genome = frag.g ? contam : ref;
+      const insert = genome.substr(frag.start, frag.len);
+      const fwd = frag.rev ? revcomp(insert) : insert;
+      const [s1, q1] = makeRead(fwd, ADAPTER_R1, 0);
+      const [s2, q2] = makeRead(revcomp(fwd), ADAPTER_R2, 1);
+      const tile = tiles[Math.min(tiles.length - 1, Math.floor((i / o.pairs) * tiles.length))];
+      const x = 1000 + ((rng() * 31000) | 0), y = 1000 + o.first + i; // y increases with the read index, so names never repeat
+      const name = `@${o.instrument}:${o.run}:${o.flowcell}:${o.lane}:${tile}:${x}:${y}`;
+      r1.push(`${name} 1:N:0:${o.index}\n${s1}\n+\n${q1}\n`);
+      r2.push(`${name} 2:N:0:${o.index}\n${s2}\n+\n${q2}\n`);
+    }
+    return { r1: r1.join(""), r2: r2.join(""), pairs: o.pairs };
+  }
+
+  root.NgsSim = { simulateLibrary, mulberry32, revcomp, randomGenome };
+})(typeof self !== "undefined" ? self : globalThis);
+</script>
+
+<script>
+"use strict";
+// ---- basics --------------------------------------------------------------------------------------------------
+const PAGE_VERSION = "1.0.0";
+const MANIFEST = JSON.parse(document.getElementById("engine-manifest").textContent);
+const TOOLS = MANIFEST.tools;
+const PINS = Object.fromEntries(Object.entries(MANIFEST.files).map(([k, v]) => [k, v.sha256]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let lang = "en";
+const t = (en, zh) => (lang === "zh" ? zh : en);
+const int = n => Math.round(n).toLocaleString("en-US");
+const pct = (x, d = 1) => (x == null || !isFinite(x) ? "—" : x.toFixed(d) + "%");
+const bytes = n => (n >= 1e9 ? (n / 1e9).toFixed(2) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : n >= 1e3 ? (n / 1e3).toFixed(0) + " kB" : n + " B");
+const secs = ms => (ms >= 60000 ? `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s` : ms >= 10000 ? (ms / 1000).toFixed(0) + " s" : ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : Math.round(ms) + " ms");
+const stripAnsi = s => s.replace(/\x1b\[[0-9;]*m/g, "");
+const depth = x => (x >= 100 ? int(x) : x.toFixed(1)) + "×";
+const state = { fastq: [], refFile: null, running: false, engine: null, last: null, view: null, urls: [] };
+
+// Built-in references. The sequence text lives in <script type="text/plain"> blocks at the end of the page.
+const REFS = {
+  phix: { label: "PhiX174 (NC_001422.1)", file: "phix174.fa", header: ">NC_001422.1 Escherichia phage phiX174, complete genome", block: "ref-phix" },
+  sarscov2: { label: "SARS-CoV-2 (MT192765.1)", file: "sarscov2.fa", header: ">MT192765.1 Severe acute respiratory syndrome coronavirus 2 isolate SARS-CoV-2/human/USA/PC00101P/2020, complete genome", block: "ref-sarscov2" },
+};
+const refSeq = id => $(REFS[id].block).textContent.replace(/\s+/g, "");
+const refFasta = id => REFS[id].header + "\n" + refSeq(id).match(/.{1,70}/g).join("\n") + "\n";
+
+const EXAMPLES = [
+  { id: "real_sars", real: true, sample: "ERR5069949", ref: "sarscov2", assay: "amplicon",
+    title: ["Real reads: SARS-CoV-2 amplicons", "真实数据：新冠病毒扩增子"], sub: ["ERR5069949 subset · NextSeq 550 · only 100 pairs, too few for FastQC's distribution modules", "ERR5069949 子集 · NextSeq 550 · 仅 100 对，不足以支撑 FastQC 的分布类模块"] },
+  { id: "sim_clean", sample: "SIM_CLEAN", ref: "phix", assay: "wgs", sim: { seed: 11 },
+    title: ["Simulated: clean library", "模拟：正常文库"], sub: ["PhiX174 · 4,000 pairs · 2×150", "PhiX174 · 4,000 对 · 2×150"] },
+  { id: "sim_adapter", sample: "SIM_SHORT_INSERT", ref: "phix", assay: "wgs", sim: { seed: 12, insertMean: 120, insertSd: 45 },
+    title: ["Simulated: short inserts", "模拟：插入片段过短"], sub: ["Adapter read-through and poly-G tails", "读穿接头并带 poly-G 尾"] },
+  { id: "sim_r2", sample: "SIM_R2_DROP", ref: "phix", assay: "wgs", sim: { seed: 13, q30R2: 0.72 },
+    title: ["Simulated: Read 2 quality drop", "模拟：Read 2 质量下降"], sub: ["R2 about 20 points below R1", "R2 的 %Q30 比 R1 低约 20 个百分点"] },
+  { id: "sim_contam", sample: "SIM_OFF_TARGET", ref: "phix", assay: "wgs", sim: { seed: 14, contamFrac: 0.3 },
+    title: ["Simulated: 30% off-target reads", "模拟：30% 非目标读段"], sub: ["High-GC contaminant that does not map", "高 GC 污染序列，无法比对"] },
+  { id: "sim_trunc", sample: "SIM_TRUNCATED", ref: "phix", assay: "wgs", sim: { seed: 15 }, truncateR2: true,
+    title: ["Simulated: truncated R2 file", "模拟：R2 文件被截断"], sub: ["Interrupted transfer; validation stops the run", "传输中断；校验步骤会终止流程"] },
+];
+
+const STEP_DEFS = [
+  ["stage", "Load the engine and mount inputs", "加载引擎并挂载输入", null],
+  ["head", "Take the first read pairs", "截取文件开头的读段", "fastp"],
+  ["lint", "Validate FASTQ structure and pairing", "校验 FASTQ 结构与配对", "fq"],
+  ["profile", "Measure %Q30 and mean quality per read", "统计各读段的 %Q30 与平均质量值", "seqtk"],
+  ["trim", "FastQC, adapter and quality trimming, FastQC again", "FastQC、去接头与质量修剪、再次 FastQC", "trim_galore"],
+  ["sub", "Subsample for alignment", "为比对抽样", "fq"],
+  ["align", "Align to the reference", "比对到参考序列", "minimap2"],
+  ["dedup", "Fix mates, sort, mark duplicates", "修正配对信息、排序、标记重复", "samtools"],
+  ["alnqc", "Alignment statistics", "比对统计", "samtools"],
+  ["cov", "Depth of coverage", "覆盖深度", "mosdepth"],
+  ["report", "Assemble the report", "汇总报告", null],
+];
+const FASTQC_MODULES = ["Basic Statistics", "Per base sequence quality", "Per tile sequence quality", "Per sequence quality scores", "Per base sequence content",
+  "Per sequence GC content", "Per base N content", "Sequence Length Distribution", "Sequence Duplication Levels", "Overrepresented sequences", "Adapter Content"];
+
+// ---- engine client -------------------------------------------------------------------------------------------
+class Engine {
+  constructor(onEvent) {
+    this.url = URL.createObjectURL(new Blob([$("engine-worker").textContent], { type: "text/javascript" }));
+    this.worker = new Worker(this.url);
+    this.seq = 0; this.pending = new Map(); this.loaded = new Set(); this.dead = false;
+    this.worker.onmessage = ev => {
+      const d = ev.data;
+      if (d.type) return onEvent(d);
+      const p = this.pending.get(d.id);
+      if (!p) return;
+      this.pending.delete(d.id);
+      if (d.ok) p.resolve(d.result); else p.reject(Object.assign(new Error(d.error), { code: d.code }));
+    };
+    this.worker.onerror = ev => this.failAll(new Error(ev.message || "The engine worker stopped unexpectedly"));
+  }
+  failAll(err) { for (const p of this.pending.values()) p.reject(err); this.pending.clear(); }
+  call(op, ...args) {
+    if (this.dead) return Promise.reject(Object.assign(new Error("cancelled"), { code: "CANCELLED" }));
+    return new Promise((resolve, reject) => { const id = ++this.seq; this.pending.set(id, { resolve, reject }); this.worker.postMessage({ id, op, args }); });
+  }
+  terminate() {
+    if (this.dead) return;
+    this.dead = true; this.worker.terminate(); URL.revokeObjectURL(this.url);
+    this.failAll(Object.assign(new Error("cancelled"), { code: "CANCELLED" }));
+  }
+}
+function toolSpec(name, simd) {
+  const d = TOOLS[name];
+  return { name, tool: d.tool, version: d.version, program: simd && d.simd ? d.simd : d.program, data: !!d.data };
+}
+// Engine files come from ./vendor/biowasm when that folder has been populated (see web/fetch_wasm_assets.py),
+// otherwise from the biowasm CDN. Either way each file must match its pinned SHA-256.
+async function engineSource() {
+  const self = new URL(MANIFEST.self_hosted + "/", location.href).href.replace(/\/$/, "");
+  try {
+    const res = await fetch(self + "/manifest.json", { cache: "no-store" });
+    if (res.ok) { const j = await res.json(); if (j && j.files) return { mode: "self", base: self }; }
+  } catch { /* not self-hosted */ }
+  return { mode: "cdn", base: MANIFEST.cdn };
+}
+
+// ---- inputs --------------------------------------------------------------------------------------------------
+const FASTQ_RE = /\.(fastq|fq)(\.gz)?$/i, FASTA_RE = /\.(fa|fasta|fna)(\.gz)?$/i;
+const gzCache = new WeakMap();
+async function isGzip(blob) {
+  if (!gzCache.has(blob)) { const b = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); gzCache.set(blob, b[0] === 0x1f && b[1] === 0x8b); }
+  return gzCache.get(blob);
+}
+const estReads = f => Math.round(gzCache.get(f) ? f.size / 60 : f.size / 330);
+function sampleName(names) {
+  const strip = n => n.replace(FASTQ_RE, "");
+  let base = strip(names[0]);
+  if (names.length === 2) {
+    const b = strip(names[1]); let i = 0;
+    while (i < base.length && base[i] === b[i]) i++;
+    base = base.slice(0, i).replace(/([._-]+R?|[._-]*)$/i, "");
+  } else base = base.replace(/[._-]R?[12]([._-]\d+)?$/i, "");
+  return base.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^[._-]+/, "").slice(0, 48) || "sample";
+}
+function resolveScope(choice, inputs) {
+  const est = Math.max(...inputs.map(f => (f.gz ? f.size / 60 : f.size / 330)));
+  if (choice === "auto") return est <= 2.2e6 ? { mode: "all", est } : { mode: "head", pairs: 1000000, est, auto: true };
+  if (choice === "all") return { mode: "all", est };
+  return { mode: "head", pairs: Number(choice), est };
+}
+function readOptions() {
+  const clamp = (v, lo, hi, dflt) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
+  return { assay: $("assay-select").value, ref: $("ref-select").value, scope: $("scope-select").value, adapter: $("adapter-select").value,
+    quality: clamp($("qual-input").value, 0, 40, 20), length: clamp($("len-input").value, 1, 500, 20), cap: Number($("cap-select").value) };
+}
+async function buildRef(id) {
+  if (id === "none") return null;
+  if (id !== "custom") return { id, label: REFS[id].label, file: REFS[id].file, text: refFasta(id) };
+  const f = state.refFile;
+  if (!f) throw new Error(t("Choose a reference FASTA first, or pick a built-in reference.", "请先选择参考 FASTA，或改用内置参考序列。"));
+  let blob = f;
+  const gunzipped = await isGzip(f);
+  if (gunzipped) {
+    try { blob = await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).blob(); }
+    catch { throw new Error(t("Could not decompress the reference. Decompress it first and drop the plain FASTA.", "无法解压参考序列，请先解压后再拖入 FASTA。")); }
+  }
+  if (blob.size > 200e6) throw new Error(t(`The reference is ${bytes(blob.size)}. In-browser alignment is limited to references up to 200 MB.`, `参考序列为 ${bytes(blob.size)}，浏览器内比对仅支持 200 MB 以内的参考序列。`));
+  return { id: "custom", label: f.name, file: "reference.fa", blob, original: f.name, gunzipped };
+}
+async function gzipText(text) {
+  if (typeof CompressionStream === "undefined") return { blob: new Blob([text]), gz: false };
+  return { blob: await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).blob(), gz: true };
+}
+function base64Blob(b64) {
+  const bin = atob(b64.replace(/\s+/g, "")), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u]);
+}
+async function jobFromExample(ex) {
+  let a, b;
+  if (ex.real) { a = { blob: base64Blob($("example-real-r1").textContent), gz: true }; b = { blob: base64Blob($("example-real-r2").textContent), gz: true }; }
+  else {
+    const sim = NgsSim.simulateLibrary(Object.assign({ ref: refSeq("phix"), pairs: 4000 }, ex.sim));
+    [a, b] = await Promise.all([gzipText(sim.r1), gzipText(sim.r2)]);
+    // an interrupted copy: the file simply ends part-way through
+    if (ex.truncateR2) b = { blob: b.blob.slice(0, Math.floor(b.blob.size * 0.62)), gz: b.gz };
+  }
+  const ext = x => (x.gz ? ".fastq.gz" : ".fastq");
+  return { source: "example", example: ex.id, sample: ex.sample, assay: ex.assay, title: ex.title,
+    r1: { name: `${ex.sample}_R1${ext(a)}`, blob: a.blob, size: a.blob.size, gz: a.gz }, r2: { name: `${ex.sample}_R2${ext(b)}`, blob: b.blob, size: b.blob.size, gz: b.gz },
+    ref: await buildRef(ex.ref), scope: { mode: "all" }, trim: { adapter: "auto", quality: 20, length: 20 }, alignCap: 250000 };
+}
+async function jobFromUploads() {
+  const o = readOptions();
+  const inputs = await Promise.all(state.fastq.map(async f => ({ name: f.name, blob: f, size: f.size, gz: await isGzip(f) })));
+  const sample = sampleName(state.fastq.map(f => f.name));
+  return { source: "upload", sample, assay: o.assay, title: [sample, sample], r1: inputs[0], r2: inputs[1] || null, ref: await buildRef(o.ref),
+    scope: resolveScope(o.scope, inputs), trim: { adapter: o.adapter, quality: o.quality, length: o.length }, alignCap: o.cap };
+}
+// First record of a FASTQ: read length, plus instrument, flowcell and lane when the name is an Illumina header.
+async function firstRecord(blob, gz) {
+  const out = { header: null, length: null };
+  try {
+    let text;
+    if (gz) {
+      const reader = blob.slice(0, 262144).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+      const { value } = await reader.read();
+      reader.cancel().catch(() => {});
+      text = new TextDecoder().decode(value || new Uint8Array());
+    } else text = await blob.slice(0, 2048).text();
+    // Illumina names start the line; archive downloads (SRA/ENA) put their own id first and the original name after a space.
+    const lines = text.split(/\r?\n/);
+    if (lines.length > 2 && lines[1]) out.length = lines[1].length;
+    const m = /(?:^@|\s)([A-Za-z0-9_-]{1,32}):(\d{1,6}):([A-Za-z0-9-]{1,32}):(\d{1,2}):\d+:\d+:\d+(?:[ \/]|$)/.exec(lines[0] || "");
+    if (!m) return out;
+    const instrument = m[1];
+    const platform = /^LH\d+$/.test(instrument) ? "NovaSeq X Series" : /^A\d+$/.test(instrument) ? "NovaSeq 6000" : /^(NB|NS)\d+$/.test(instrument) ? "NextSeq 500/550"
+      : /^M\d+$/.test(instrument) ? "MiSeq" : /^D\d+$/.test(instrument) ? "HiSeq 2500" : /^(ST-)?E\d+$/.test(instrument) ? "HiSeq X" : null;
+    out.header = { instrument, run: Number(m[2]), flowcell: m[3], lane: Number(m[4]), platform };
+  } catch { /* leave what could not be read as null */ }
+  return out;
+}
+
+// ---- step list -----------------------------------------------------------------------------------------------
+class RunView {
+  constructor(job) {
+    this.job = job; this.model = {}; this.cur = null; this.started = {}; this.assets = { n: 0, bytes: 0 }; this.sizes = {}; this.source = null;
+    for (const [id] of STEP_DEFS) this.model[id] = { state: "pending", ms: null, note: null, live: "", cmds: [], frac: null };
+    this.timer = setInterval(() => this.tick(), 250);
+    $("run-section").hidden = false;
+    this.build();
+  }
+  build() {
+    $("run-title").textContent = t(`Pipeline: ${this.job.title[0]}`, `流程：${this.job.title[1]}`);
+    const ol = $("steps"); ol.textContent = ""; this.el = {};
+    for (const [id, en, zh, tool] of STEP_DEFS) {
+      const li = document.createElement("li");
+      li.innerHTML = '<span class="st-ico" aria-hidden="true"></span><div><span class="st-title"></span> <span class="chip"></span><div class="st-note"></div><div class="progress" hidden><i></i></div></div><span class="st-time"></span><details hidden><summary></summary><pre class="log"></pre></details>';
+      li.querySelector(".st-title").textContent = t(en, zh);
+      const chip = li.querySelector(".chip");
+      if (tool) chip.textContent = `${tool} ${TOOLS[tool].version}`; else chip.remove();
+      ol.appendChild(li);
+      this.el[id] = { li, ico: li.querySelector(".st-ico"), note: li.querySelector(".st-note"), time: li.querySelector(".st-time"), bar: li.querySelector(".progress"), fill: li.querySelector(".progress > i"), det: li.querySelector("details"), sum: li.querySelector("summary"), log: li.querySelector("pre") };
+      this.refresh(id);
+    }
+    this.engineLine();
+  }
+  refresh(id) {
+    const s = this.model[id], e = this.el[id];
+    e.li.dataset.state = s.state;
+    e.ico.textContent = s.state === "done" ? "✓" : s.state === "failed" ? "✕" : s.state === "skipped" || s.state === "cancelled" ? "–" : "";
+    const note = s.state === "running" ? s.live || (s.note ? t(...s.note) : "") : s.note ? t(...s.note) : "";
+    e.note.textContent = note;
+    e.time.textContent = s.ms != null ? secs(s.ms) : "";
+    e.bar.hidden = !(s.state === "running" && s.frac != null);
+    if (s.frac != null) e.fill.style.width = (s.frac * 100).toFixed(1) + "%";
+    e.det.hidden = s.cmds.length === 0;
+    if (s.cmds.length) {
+      e.sum.textContent = t(`${s.cmds.length} command${s.cmds.length > 1 ? "s" : ""}`, `${s.cmds.length} 条命令`);
+      e.log.innerHTML = s.cmds.map(c => `<span class="cmd">$ ${esc(shellLine(c))}</span>\n<span class="${c.code === 0 ? "" : "bad"}">${esc(t(`exit ${c.code} · ${secs(c.ms)}`, `退出码 ${c.code} · ${secs(c.ms)}`))}</span>\n${esc(tail(c.stderr || c.stdout, 14))}`).join("\n\n");
+    }
+  }
+  tick() { if (this.cur && this.model[this.cur].state === "running") { this.model[this.cur].ms = performance.now() - this.started[this.cur]; this.el[this.cur].time.textContent = secs(this.model[this.cur].ms); } }
+  begin(id, note) { this.cur = id; this.started[id] = performance.now(); Object.assign(this.model[id], { state: "running", note: note || null, live: "", frac: null }); this.refresh(id); }
+  note(id, note) { this.model[id].note = note; this.model[id].live = ""; this.refresh(id); }
+  done(id, note) { Object.assign(this.model[id], { state: "done", ms: performance.now() - this.started[id], note: note || null, frac: null }); this.refresh(id); }
+  skip(id, note) { Object.assign(this.model[id], { state: "skipped", note }); this.refresh(id); }
+  fail(id, message) { if (!id) return; Object.assign(this.model[id], { state: "failed", ms: performance.now() - (this.started[id] || performance.now()), note: [message, message], frac: null }); this.refresh(id); this.el[id].det.open = true; }
+  command(id, rec) { this.model[id].cmds.push(rec); this.refresh(id); }
+  stop(outcome) {
+    clearInterval(this.timer);
+    for (const [id] of STEP_DEFS) {
+      const s = this.model[id];
+      if (s.state === "running") { s.state = outcome === "cancelled" ? "cancelled" : "failed"; s.frac = null; if (outcome === "cancelled") s.note = ["Cancelled", "已取消"]; }
+      else if (s.state === "pending") { s.state = "skipped"; s.note = s.note || ["Not run", "未运行"]; }
+      this.refresh(id);
+    }
+  }
+  engineLine() {
+    if (!this.source) { $("engine-line").textContent = ""; return; }
+    const where = this.source.mode === "self" ? t("this site (self-hosted)", "本站（自托管）") : "biowasm.com";
+    $("engine-line").textContent = t(`Engine files from ${where}: ${this.assets.n} downloaded and SHA-256 verified (${bytes(this.assets.bytes)}).`, `引擎文件来自 ${where}：已下载并通过 SHA-256 校验 ${this.assets.n} 个（${bytes(this.assets.bytes)}）。`);
+  }
+  onEngineEvent(d) {
+    if (d.type === "asset") { this.assets.n++; this.assets.bytes += d.bytes; this.engineLine(); return; }
+    const s = this.cur && this.model[this.cur];
+    if (!s || s.state !== "running") return;
+    if (d.type === "line") { const line = stripAnsi(d.line).trim(); if (line) { s.live = line.slice(0, 180); this.el[this.cur].note.textContent = s.live; } }
+    else if (d.type === "progress") {
+      const names = Object.keys(d.read).filter(n => this.sizes[n]);
+      if (!names.length) return;
+      s.frac = names.reduce((a, n) => a + Math.min(1, d.read[n] / this.sizes[n]), 0) / names.length;
+      this.el[this.cur].bar.hidden = false; this.el[this.cur].fill.style.width = (s.frac * 100).toFixed(1) + "%";
+    }
+  }
+}
+const tail = (s, n) => stripAnsi(s || "").trimEnd().split("\n").slice(-n).join("\n");
+const shq = a => (/^[A-Za-z0-9_@%+=:,.\/-]+$/.test(a) ? a : "'" + a.replace(/'/g, "'\\''") + "'");
+const shellLine = c => [c.tool, ...c.args].map(shq).join(" ") + (c.stdout_file ? " > " + shq(c.stdout_file) : "");
+
+// ---- output parsers ------------------------------------------------------------------------------------------
+// seqtk fqchk -q 30: one row per cycle with the base count, mean quality and the share of bases at or above Q30.
+// Base and read counts are exact. Percentages are printed to 0.1 per cycle, so the base-weighted %Q30 is good to
+// about 0.01 points (checked against exact counts).
+function parseFqchk(texts) {
+  const reads = texts.map(text => {
+    const rows = text.split("\n").filter(Boolean).slice(2).map(l => l.split("\t")), all = rows[0], pos = rows.slice(1);
+    const bases = pos.reduce((a, r) => a + Number(r[1]), 0), n = pos.length ? Number(pos[0][1]) : 0;
+    if (all && Number(all[1]) !== bases) throw new Error("seqtk fqchk: per-cycle base counts do not add up to the total");
+    const weighted = col => (bases ? pos.reduce((a, r) => a + Number(r[1]) * Number(r[col]), 0) / bases : null);
+    return { reads: n, bases, q30_pct: weighted(10), mean_q: weighted(7), gc_pct: bases ? Number(all[3]) + Number(all[4]) : null, mean_len: n ? bases / n : 0, curve: pos.map(r => Number(r[7])) };
+  });
+  const bases = reads.reduce((a, r) => a + r.bases, 0), over = key => (bases ? reads.reduce((a, r) => a + r[key] * r.bases, 0) / bases : null);
+  return { reads, pairs: reads.length ? reads[0].reads : 0, bases, q30_pct: over("q30_pct"), mean_q: over("mean_q"), gc_pct: over("gc_pct") };
+}
+function parseTrimReports(texts) {
+  const reps = texts.map(x => JSON.parse(x)), first = reps[0], rp = reps.map(r => r.read_processing), bp = reps.map(r => r.basepair_processing);
+  const sum = (arr, k) => arr.reduce((a, r) => a + (r[k] || 0), 0);
+  const pv = reps.map(r => r.pair_validation).filter(Boolean).pop() || null;
+  const inPairs = pv ? pv.pairs_analyzed : rp[0].total_reads, outPairs = pv ? pv.pairs_analyzed - pv.pairs_removed : rp[0].reads_written;
+  const bpIn = sum(bp, "total_bp_processed"), bpOut = sum(bp, "total_bp_written");
+  return { version: first.trim_galore_version, adapter: first.parameters.adapters[0] || null, poly_g: !!first.parameters.poly_g,
+    poly_g_reads: sum(reps.map(r => r.poly_g_trimming || {}), "reads_trimmed"), poly_g_bases: sum(reps.map(r => r.poly_g_trimming || {}), "bases_removed"),
+    quality: first.parameters.quality_cutoff, length: first.parameters.length_cutoff, in_pairs: inPairs, out_pairs: outPairs, removed_pairs: inPairs - outPairs,
+    bp_in: bpIn, bp_out: bpOut, bp_quality: sum(bp, "quality_trimmed_bp"), bp_removed_pct: bpIn ? (100 * (bpIn - bpOut)) / bpIn : 0,
+    reads_with_adapter: rp.map(r => r.reads_with_adapter), reads_total: rp.map(r => r.total_reads) };
+}
+function parseFastqc(text) {
+  const lines = text.split(/\r?\n/), mods = {};
+  if (!lines[0].startsWith("##FastQC")) throw new Error("Missing ##FastQC header");
+  let cur = null, open = 0;
+  for (const line of lines) {
+    if (line.startsWith(">>END_MODULE")) { cur = null; open--; continue; }
+    if (line.startsWith(">>")) { const p = line.slice(2).split("\t"); cur = mods[p[0]] = { status: (p[1] || "").toLowerCase(), header: [], rows: [], meta: {} }; open++; continue; }
+    if (!cur || !line) continue;
+    if (line.startsWith("#")) { const p = line.slice(1).split("\t"); if (p[0] === "Total Deduplicated Percentage") cur.meta.dedup = parseFloat(p[1]); else cur.header = p; }
+    else cur.rows.push(line.split("\t"));
+  }
+  if (open !== 0 || !Object.keys(mods).length) throw new Error("Truncated FastQC data");
+  const basic = Object.fromEntries((mods["Basic Statistics"] || { rows: [] }).rows.map(r => [r[0], r[1]]));
+  const out = { version: lines[0].split("\t")[1] || "", statuses: Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, v.status])),
+    total: Number(basic["Total Sequences"]), gc: Number(basic["%GC"]), length: basic["Sequence length"] || "", dedup_pct: mods["Sequence Duplication Levels"] ? mods["Sequence Duplication Levels"].meta.dedup ?? null : null, adapter: null };
+  const ac = mods["Adapter Content"];
+  if (ac && ac.rows.length) {
+    // keep the adapter series that ends highest (FastQC reports cumulative % of reads by position);
+    // when nothing reaches 0.1% stay with the first column rather than name an arbitrary one
+    const last = ac.rows[ac.rows.length - 1];
+    let best = 1, top = parseFloat(last[1]);
+    for (let c = 2; c < ac.header.length; c++) { const v = parseFloat(last[c]); if (v > top && v >= 0.1) { top = v; best = c; } }
+    const mid = p => { const q = String(p).split("-").map(Number); return q.length === 2 ? (q[0] + q[1]) / 2 : q[0]; };
+    out.adapter = { name: ac.header[best], end_pct: top, points: ac.rows.map(r => [mid(r[0]), parseFloat(r[best])]) };
+  }
+  return out;
+}
+function parseSamtoolsStats(text) {
+  const sn = {}, is = [];
+  for (const line of text.split("\n")) {
+    if (line.startsWith("SN\t")) { const p = line.split("\t"); sn[p[1].replace(/:$/, "")] = parseFloat(p[2]); }
+    else if (line.startsWith("IS\t")) { const p = line.split("\t"); is.push([Number(p[1]), Number(p[2])]); }
+  }
+  return { sn, is };
+}
+const parseIdxstats = text => text.split("\n").filter(Boolean).map(l => l.split("\t")).filter(p => p[0] !== "*").map(p => ({ name: p[0], length: Number(p[1]), mapped: Number(p[2]) }));
+const parseKeyValues = text => Object.fromEntries(text.split("\n").map(l => l.split(": ")).filter(p => p.length === 2).map(p => [p[0].trim(), isNaN(Number(p[1])) ? p[1] : Number(p[1])]));
+function parseMosdepth(summary, dist, regions) {
+  const rows = summary.split("\n").slice(1).filter(Boolean).map(l => l.split("\t")).map(p => ({ name: p[0], length: Number(p[1]), mean: Number(p[3]), min: Number(p[4]), max: Number(p[5]) }));
+  const total = rows.find(r => r.name === "total") || null;
+  const cum = dist.split("\n").filter(l => l.startsWith("total\t")).map(l => l.split("\t")).map(p => [Number(p[1]), Number(p[2])]); // depth, fraction at or above
+  const at = d => { let f = 0; for (const [depth, frac] of cum) if (depth >= d && frac > f) f = frac; return 100 * f; };
+  let median = 0;
+  for (const [depth, frac] of cum) if (frac >= 0.5 && depth > median) median = depth;
+  const windows = regions.split("\n").filter(Boolean).map(l => l.split("\t")).map(p => ({ name: p[0], start: Number(p[1]), end: Number(p[2]), mean: Number(p[3]) }));
+  return { contigs: rows.filter(r => r.name !== "total" && !r.name.endsWith("_region")), mean: total ? total.mean : null, max: total ? total.max : null, median,
+    breadth: { 1: at(1), 10: at(10), 30: at(30), 100: at(100) }, uniform_pct: total && total.mean > 0 ? at(Math.max(1, Math.ceil(0.2 * total.mean))) : null, windows };
+}
+// Read one member of a zip (the FastQC archive) without a library.
+async function unzipText(u8, suffix) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("Not a zip archive");
+  let p = dv.getUint32(eocd + 16, true);
+  for (let k = dv.getUint16(eocd + 10, true); k > 0 && dv.getUint32(p, true) === 0x02014b50; k--) {
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), commentLen = dv.getUint16(p + 32, true), local = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nameLen));
+    if (name.endsWith(suffix)) {
+      const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true), data = u8.subarray(start, start + size);
+      if (method === 0) return new TextDecoder().decode(data);
+      if (method !== 8) throw new Error(`Unsupported zip compression method ${method}`);
+      return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    }
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  throw new Error(`${suffix} not found in archive`);
+}
+
+// ---- the pipeline --------------------------------------------------------------------------------------------
+async function runPipeline(job, view) {
+  const S = job.sample, paired = !!job.r2, head = job.scope.mode === "head";
+  const res = { job, sample: S, paired, outcome: "error", error: null, commands: [], files: [], metrics: {}, header: null, engine: null, steps: view.model, started: new Date().toISOString(), ms: 0 };
+  const t0 = performance.now(), eng = new Engine(d => view.onEngineEvent(d));
+  state.engine = eng;
+  let cur = null;
+  const begin = (id, note) => { cur = id; view.begin(id, note); };
+  const keep = async (vpath, bundlePath, binary) => { const data = await eng.call("read", vpath, binary ? undefined : "utf8"); res.files.push({ path: bundlePath, data }); return data; };
+  const exec = async (step, tool, args, opts = {}) => {
+    if (!eng.loaded.has(tool)) {
+      view.note(step, [`Loading ${tool} ${TOOLS[tool].version}…`, `正在加载 ${tool} ${TOOLS[tool].version}…`]);
+      await eng.call("load", toolSpec(tool, res.engine.simd)); eng.loaded.add(tool);
+    }
+    view.note(step, [`Running ${tool}…`, `正在运行 ${tool}…`]);
+    const r = await eng.call("exec", tool, args, { stream: true, stdout: opts.stdout || null });
+    const rec = { step, tool, version: TOOLS[tool].version, args, stdout_file: opts.stdout || null, code: r.code, ms: Math.round(r.ms), stderr: stripAnsi(r.stderr), stdout: stripAnsi(r.stdout), crash: r.crash };
+    res.commands.push(rec); view.command(step, rec);
+    if (r.code !== 0) {
+      const oom = /memory|out of bounds|allocation failed/i.test(r.crash || "");
+      const why = tail(rec.stderr, 4) || r.crash || "";
+      const err = new Error(`${tool} ${t("exited with code", "退出码为")} ${r.code}${why ? ": " + why : ""}${oom ? t(" (the browser ran out of memory; analyse fewer reads)", "（浏览器内存不足，请减少分析的读段数）") : ""}`);
+      err.outcome = opts.outcome || "error";
+      throw err;
+    }
+    return rec;
+  };
+  const need = async path => { const st = await eng.call("stat", path); if (!st || st.size === 0) throw new Error(t(`Expected output ${path} is missing or empty.`, `缺少预期的输出文件 ${path}，或文件为空。`)); return st; };
+
+  try {
+    // -- engine and inputs
+    begin("stage", ["Checking where the engine files are…", "正在确定引擎文件的来源…"]);
+    const src = await engineSource();
+    view.source = src; view.engineLine();
+    const info = await eng.call("init", { bases: [src.base], pins: PINS, base: toolSpec("base") });
+    res.engine = { mode: src.mode, base: src.base, simd: info.simd, hashing: info.secureHash ? "crypto.subtle" : "javascript" };
+    const ext = f => (f.gz ? ".fastq.gz" : ".fastq"), pre = head ? "full_" : "";
+    const full1 = `${pre}${S}_R1${ext(job.r1)}`, full2 = paired ? `${pre}${S}_R2${ext(job.r2)}` : null;
+    const mounts = [{ name: full1, blob: job.r1.blob }];
+    if (paired) mounts.push({ name: full2, blob: job.r2.blob });
+    if (job.ref && job.ref.blob) mounts.push({ name: job.ref.file, blob: job.ref.blob });
+    for (const m of mounts) view.sizes[m.name] = m.blob.size;
+    res.mounts = [{ original: job.r1.name, name: full1 }, ...(paired ? [{ original: job.r2.name, name: full2 }] : []),
+      ...(job.ref ? [{ original: job.ref.original || job.ref.file, name: job.ref.file, builtin: !!job.ref.text, gunzip: !!job.ref.gunzipped }] : [])];
+    await eng.call("mount", mounts);
+    if (job.ref && job.ref.text) await eng.call("write", job.ref.file, job.ref.text);
+    const first = await firstRecord(job.r1.blob, job.r1.gz);
+    res.header = first.header;
+    view.done("stage", [`${mounts.length} file${mounts.length > 1 ? "s" : ""} mounted read-only (${bytes(mounts.reduce((a, m) => a + m.blob.size, 0))})`, `已只读挂载 ${mounts.length} 个文件（${bytes(mounts.reduce((a, m) => a + m.blob.size, 0))}）`]);
+
+    // -- optional: work on the first N read pairs only
+    let a1 = full1, a2 = full2, prof = null;
+    if (head) {
+      begin("head");
+      // This fastp build holds what it reads in memory and aborts somewhere past 560 Mb, so keep N under 450 Mb.
+      const len = first.length || 150, take = Math.max(1000, Math.min(job.scope.pairs, Math.floor(450e6 / (len * (paired ? 2 : 1)))));
+      const big = take * (len * 2 + 80) > 200e6, hx = big ? ".fastq.gz" : ".fastq"; // keep the extracted reads compressed once they get large
+      a1 = `${S}_R1${hx}`; a2 = paired ? `${S}_R2${hx}` : null;
+      await exec("head", "fastp", ["--reads_to_process", String(take), "-A", "-G", "-Q", "-L", "--dont_eval_duplication", "-w", "1", ...(big ? ["-z", "2"] : []), "-j", "/dev/null", "-h", "/dev/null",
+        "-i", full1, ...(paired ? ["-I", full2] : []), "-o", a1, ...(paired ? ["-O", a2] : [])]);
+      view.done("head", take < job.scope.pairs
+        ? [`First ${int(take)} ${paired ? "pairs" : "reads"} taken (fewer than asked: ${len} bp reads must fit in memory)`, `已取出前 ${int(take)} ${paired ? "对" : "条"}（少于所选数量：${len} bp 的读段须放入内存）`]
+        : [`Up to ${int(take)} ${paired ? "pairs" : "reads"} taken from the start of the file`, `已从文件开头取出最多 ${int(take)} ${paired ? "对" : "条"}读段`]);
+    } else view.skip("head", ["Whole file is analysed", "分析整个文件"]);
+
+    // -- validation
+    begin("lint");
+    await exec("lint", "fq", ["lint", a1, ...(paired ? [a2] : [])], { outcome: "invalid_input" });
+    view.done("lint", ["Records well-formed; names paired and unique", "记录格式正确；读段名成对且不重复"]);
+
+    // -- base quality per read
+    begin("profile");
+    const tables = [];
+    for (const [i, a] of [a1, ...(paired ? [a2] : [])].entries()) {
+      await exec("profile", "seqtk", ["fqchk", "-q", "30", a], { stdout: `${S}_R${i + 1}.fqchk.txt` });
+      tables.push(await keep(`${S}_R${i + 1}.fqchk.txt`, `seqtk/${S}_R${i + 1}.fqchk.txt`));
+    }
+    prof = res.metrics.profile = parseFqchk(tables);
+    if (paired && prof.reads[0].reads !== prof.reads[1].reads) throw new Error(t("R1 and R2 hold different numbers of reads.", "R1 与 R2 的读段数不一致。"));
+    view.done("profile", [`${int(prof.pairs)} ${paired ? "pairs" : "reads"} · %Q30 ${prof.reads.map(r => pct(r.q30_pct)).join(" / ")}`, `${int(prof.pairs)} ${paired ? "对" : "条"} · %Q30 ${prof.reads.map(r => pct(r.q30_pct)).join(" / ")}`]);
+    if (prof.pairs === 0) { res.outcome = "empty"; return res; }
+
+    // -- FastQC, trimming, FastQC
+    begin("trim");
+    const gzOut = a1.endsWith(".gz") && prof.reads[0].bases * 2.2 > 400e6;
+    const adapterFlag = { auto: [], illumina: ["--illumina"], nextera: ["--nextera"], small_rna: ["--small_rna"], bgiseq: ["--bgiseq"] }[job.trim.adapter] || [];
+    await eng.call("mkdir", "trim");
+    await exec("trim", "trim_galore", [...(paired ? ["--paired"] : []), "--fastqc_raw", "--fastqc", "--cores", "1", ...(gzOut ? [] : ["--dont_gzip"]),
+      "--quality", String(job.trim.quality), "--length", String(job.trim.length), ...adapterFlag, "-o", "trim", "--basename", S, a1, ...(paired ? [a2] : [])]);
+    const fx = gzOut ? ".fq.gz" : ".fq", stem = n => n.replace(/\.fastq(\.gz)?$/, "");
+    const t1 = paired ? `trim/${S}_val_1${fx}` : `trim/${S}_trimmed${fx}`, t2 = paired ? `trim/${S}_val_2${fx}` : null;
+    const fqcNames = { raw: [stem(a1) + "_raw", ...(paired ? [stem(a2) + "_raw"] : [])], trimmed: paired ? [`${S}_val_1`, `${S}_val_2`] : [`${S}_trimmed`] };
+    const reports = [];
+    for (const a of [a1, ...(paired ? [a2] : [])]) { reports.push(await keep(`trim/${a}_trimming_report.json`, `trim_galore/${a}_trimming_report.json`)); await keep(`trim/${a}_trimming_report.txt`, `trim_galore/${a}_trimming_report.txt`); }
+    res.metrics.trim = parseTrimReports(reports);
+    res.metrics.fastqc = { raw: [], trimmed: [] };
+    for (const stage of ["raw", "trimmed"]) for (const name of fqcNames[stage]) {
+      const zip = await keep(`trim/${name}_fastqc.zip`, `fastqc/${name}_fastqc.zip`, true);
+      const html = await keep(`trim/${name}_fastqc.html`, `fastqc/${name}_fastqc.html`, true);
+      const text = await unzipText(zip, "fastqc_data.txt");
+      res.metrics.fastqc[stage].push(Object.assign(parseFastqc(text), { name, data_text: text, html }));
+    }
+    if (head) await eng.call("rm", [a1, ...(paired ? [a2] : [])]);
+    const tr = res.metrics.trim;
+    view.done("trim", [`${pct(tr.bp_removed_pct, 2)} of bases removed · ${int(tr.removed_pairs)} ${paired ? "pairs" : "reads"} dropped as too short`, `去除 ${pct(tr.bp_removed_pct, 2)} 的碱基 · 因过短丢弃 ${int(tr.removed_pairs)} ${paired ? "对" : "条"}`]);
+
+    // -- alignment branch
+    const alignSteps = ["sub", "align", "dedup", "alnqc", "cov"];
+    if (!job.ref) { for (const id of alignSteps) view.skip(id, ["No reference selected", "未选择参考序列"]); }
+    else if (tr.out_pairs === 0) { for (const id of alignSteps) view.skip(id, ["No reads left after trimming", "修剪后没有剩余读段"]); }
+    else {
+      let q1 = t1, q2 = t2, sub = null;
+      if (tr.out_pairs > job.alignCap) {
+        begin("sub");
+        const p = (job.alignCap / tr.out_pairs).toFixed(6);
+        q1 = `${S}.aln_1.fq`; q2 = paired ? `${S}.aln_2.fq` : null;
+        await exec("sub", "fq", ["subsample", "-p", p, "-s", "42", "--r1-dst", q1, ...(paired ? ["--r2-dst", q2] : []), t1, ...(paired ? [t2] : [])]);
+        sub = { probability: Number(p) };
+        view.done("sub", [`Uniform sample, probability ${Number(p)} (about ${int(job.alignCap)} ${paired ? "pairs" : "reads"})`, `均匀抽样，概率 ${Number(p)}（约 ${int(job.alignCap)} ${paired ? "对" : "条"}）`]);
+      } else view.skip("sub", [`All ${int(tr.out_pairs)} trimmed ${paired ? "pairs" : "reads"} are aligned`, `全部 ${int(tr.out_pairs)} ${paired ? "对" : "条"}修剪后读段都参与比对`]);
+
+      begin("align");
+      await exec("align", "minimap2", ["-ax", "sr", "-R", `@RG\\tID:${S}\\tSM:${S}\\tPL:ILLUMINA`, "-o", `${S}.sam`, job.ref.file, q1, ...(paired ? [q2] : [])]);
+      await need(`${S}.sam`);
+      await eng.call("rm", [t1, ...(paired ? [t2] : []), ...(sub ? [q1, ...(paired ? [q2] : [])] : [])]);
+      view.done("align", [`minimap2 short-read preset against ${job.ref.label}`, `minimap2 短读段模式，参考序列 ${job.ref.label}`]);
+
+      begin("dedup");
+      let sortIn = `${S}.sam`;
+      if (paired) { await exec("dedup", "samtools", ["fixmate", "-m", "-O", "bam", `${S}.sam`, `${S}.fixmate.bam`]); await eng.call("rm", [`${S}.sam`]); sortIn = `${S}.fixmate.bam`; }
+      await exec("dedup", "samtools", ["sort", "-o", `${S}.sorted.bam`, sortIn]);
+      await eng.call("rm", [sortIn]);
+      await exec("dedup", "samtools", ["markdup", "-f", `${S}.markdup.txt`, `${S}.sorted.bam`, `${S}.bam`]);
+      await eng.call("rm", [`${S}.sorted.bam`]);
+      await exec("dedup", "samtools", ["index", `${S}.bam`]);
+      await need(`${S}.bam`);
+      const md = parseKeyValues(await keep(`${S}.markdup.txt`, `samtools/${S}.markdup.txt`));
+      view.done("dedup", [`${int(md["DUPLICATE TOTAL"] || 0)} of ${int(md["EXAMINED"] || 0)} reads marked duplicate`, `${int(md["EXAMINED"] || 0)} 条读段中标记重复 ${int(md["DUPLICATE TOTAL"] || 0)} 条`]);
+
+      begin("alnqc");
+      await exec("alnqc", "samtools", ["flagstat", `${S}.bam`], { stdout: `${S}.flagstat.txt` });
+      await exec("alnqc", "samtools", ["stats", "-r", job.ref.file, `${S}.bam`], { stdout: `${S}.stats.txt` });
+      await exec("alnqc", "samtools", ["idxstats", `${S}.bam`], { stdout: `${S}.idxstats.txt` });
+      await keep(`${S}.flagstat.txt`, `samtools/${S}.flagstat.txt`);
+      const st = parseSamtoolsStats(await keep(`${S}.stats.txt`, `samtools/${S}.stats.txt`));
+      const contigs = parseIdxstats(await keep(`${S}.idxstats.txt`, `samtools/${S}.idxstats.txt`));
+      const sn = st.sn, seqs = sn["sequences"] || 0, mapped = sn["reads mapped"] || 0;
+      const isTotal = st.is.reduce((a, r) => a + r[1], 0);
+      let isMedian = null, acc = 0;
+      for (const [size, n] of st.is) { acc += n; if (isTotal && acc >= isTotal / 2) { isMedian = size; break; } }
+      res.metrics.align = { reference: job.ref.label, reference_length: contigs.reduce((a, c) => a + c.length, 0), contigs: contigs.length, subsample: sub,
+        reads: seqs, mapped, mapped_pct: seqs ? (100 * mapped) / seqs : null, proper_pct: paired && seqs ? (100 * (sn["reads properly paired"] || 0)) / seqs : null,
+        mq0: sn["reads MQ0"] || 0, duplicates: sn["reads duplicated"] || 0, dup_pct: mapped ? (100 * (sn["reads duplicated"] || 0)) / mapped : null,
+        error_rate_pct: mapped ? 100 * (sn["error rate"] || 0) : null, insert_mean: paired ? sn["insert size average"] ?? null : null, insert_sd: paired ? sn["insert size standard deviation"] ?? null : null,
+        insert_median: isMedian, insert_hist: st.is, library_size: md["ESTIMATED_LIBRARY_SIZE"] || null, per_contig: contigs };
+      view.done("alnqc", [`${pct(res.metrics.align.mapped_pct, 2)} of ${int(seqs)} reads mapped`, `${int(seqs)} 条读段中 ${pct(res.metrics.align.mapped_pct, 2)} 比对成功`]);
+
+      if (mapped === 0) view.skip("cov", ["No reads mapped", "没有读段比对成功"]);
+      else {
+        begin("cov");
+        const raw = res.metrics.align.reference_length / 500, mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1)))), f = raw / mag;
+        const win = Math.max(1, Math.round((f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag));
+        await exec("cov", "mosdepth", ["-n", "-t", "0", "--by", String(win), S, `${S}.bam`]);
+        await exec("cov", "bgzip", ["-dc", `${S}.regions.bed.gz`], { stdout: `${S}.regions.bed` });
+        await keep(`${S}.regions.bed.gz`, `mosdepth/${S}.regions.bed.gz`, true);
+        res.metrics.coverage = Object.assign(parseMosdepth(await keep(`${S}.mosdepth.summary.txt`, `mosdepth/${S}.mosdepth.summary.txt`), await keep(`${S}.mosdepth.global.dist.txt`, `mosdepth/${S}.mosdepth.global.dist.txt`), await eng.call("read", `${S}.regions.bed`, "utf8")), { window: win });
+        view.done("cov", [`Mean depth ${depth(res.metrics.coverage.mean)} in ${int(win)} bp windows, duplicates excluded`, `平均深度 ${depth(res.metrics.coverage.mean)}（窗口 ${int(win)} bp，不含重复读段）`]);
+      }
+    }
+    begin("report");
+    res.outcome = "complete";
+    view.done("report", [`${res.commands.length} commands, all exit 0`, `${res.commands.length} 条命令，退出码均为 0`]);
+  } catch (e) {
+    if (e && e.code === "CANCELLED") res.outcome = "cancelled";
+    else {
+      res.outcome = (e && e.outcome) || "error";
+      res.error = { step: cur, message: String((e && e.message) || e), code: (e && e.code) || null };
+      view.fail(cur, res.error.message);
+    }
+  } finally {
+    eng.terminate(); state.engine = null;
+    res.ms = performance.now() - t0;
+    view.stop(res.outcome);
+  }
+  return res;
+}
+
+// ---- charts --------------------------------------------------------------------------------------------------
+function niceTicks(min, max, n) {
+  if (!(max > min)) return [min];
+  const raw = (max - min) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag, out = [];
+  for (let v = Math.ceil(min / step - 1e-9) * step; v <= max + step * 1e-9; v += step) out.push(Number(v.toFixed(10)));
+  return out;
+}
+const tickText = v => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(v % 1e3 ? 1 : 0) + "k" : String(Number(v.toFixed(4))));
+// series: [{ name, color, dash, area, points: [[x, y], …] }]
+function lineChart(o) {
+  const W = 560, H = 236, m = { l: 50, r: (o.refs || []).length ? 46 : 14, t: 10, b: 38 };
+  let x0 = Infinity, x1 = -Infinity, yHigh = -Infinity;
+  for (const s of o.series) for (const [x, y] of s.points) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > yHigh) yHigh = y; }
+  if (o.xMin != null) x0 = o.xMin; if (o.xMax != null) x1 = o.xMax;
+  if (!(x1 > x0)) x1 = x0 + 1;
+  const y0 = o.yMin ?? 0, y1 = o.yMax ?? (yHigh > y0 ? y0 + (yHigh - y0) * 1.08 : y0 + 1);
+  const sx = x => m.l + ((x - x0) / (x1 - x0)) * (W - m.l - m.r), sy = y => H - m.b - ((Math.min(Math.max(y, y0), y1) - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const n = v => v.toFixed(1);
+  let g = "";
+  for (const v of niceTicks(y0, y1, 5)) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${n(sy(v))}" y2="${n(sy(v))}" stroke="#e5e7eb"/><text x="${m.l - 6}" y="${n(sy(v) + 3.5)}" text-anchor="end">${tickText(v)}</text>`;
+  for (const v of niceTicks(x0, x1, 6)) g += `<line x1="${n(sx(v))}" x2="${n(sx(v))}" y1="${H - m.b}" y2="${H - m.b + 4}" stroke="#9ca3af"/><text x="${n(sx(v))}" y="${H - m.b + 15}" text-anchor="middle">${tickText(v)}</text>`;
+  for (const b of o.bands || []) g += `<line x1="${n(sx(b))}" x2="${n(sx(b))}" y1="${m.t}" y2="${H - m.b}" stroke="#d1d5db" stroke-dasharray="2 3"/>`;
+  for (const r of o.refs || []) if (r.y > y0 && r.y < y1) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${n(sy(r.y))}" y2="${n(sy(r.y))}" stroke="#9ca3af" stroke-dasharray="5 4"/><text x="${W - m.r + 4}" y="${n(sy(r.y) + 3.5)}" fill="#6b7280">${esc(r.label)}</text>`;
+  for (const s of o.series) {
+    if (!s.points.length) continue;
+    const d = s.points.map(([x, y], i) => `${i ? "L" : "M"}${n(sx(x))} ${n(sy(y))}`).join("");
+    if (s.area) g += `<path d="${d}L${n(sx(s.points[s.points.length - 1][0]))} ${n(sy(y0))}L${n(sx(s.points[0][0]))} ${n(sy(y0))}Z" fill="${s.color}" opacity="0.14"/>`;
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"${s.dash ? ' stroke-dasharray="6 4"' : ""}/>`;
+  }
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="#9ca3af"/><line class="cursor" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="#6b7280" stroke-width="1" visibility="hidden"/>`;
+  g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 5}" text-anchor="middle" fill="#4b5563">${esc(o.xLabel)}</text><text transform="translate(12 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle" fill="#4b5563">${esc(o.yLabel)}</text>`;
+  const fig = document.createElement("figure");
+  fig.className = "chart";
+  const legend = o.series.length > 1 ? `<div class="legend">${o.series.map(s => `<span><svg viewBox="0 0 26 8" aria-hidden="true"><line x1="0" x2="26" y1="4" y2="4" stroke="${s.color}" stroke-width="2.5"${s.dash ? ' stroke-dasharray="6 4"' : ""}/></svg>${esc(s.name)}</span>`).join("")}</div>` : "";
+  fig.innerHTML = `<figcaption>${esc(o.title)}</figcaption><p class="sub">${esc(o.sub || "")}</p>${legend}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.title)}" font-size="11" font-family="system-ui, sans-serif" fill="#6b7280">${g}</svg><div class="tip" hidden></div>`;
+  // hover: values at the nearest x
+  const svg = fig.querySelector("svg"), tip = fig.querySelector(".tip"), cursor = fig.querySelector(".cursor");
+  const fmt = o.yFormat || (v => String(Number(v.toFixed(2))));
+  svg.addEventListener("mousemove", ev => {
+    const box = svg.getBoundingClientRect(), px = ((ev.clientX - box.left) / box.width) * W;
+    if (px < m.l || px > W - m.r) { tip.hidden = true; cursor.setAttribute("visibility", "hidden"); return; }
+    const x = x0 + ((px - m.l) / (W - m.l - m.r)) * (x1 - x0);
+    let at = null; const rows = [];
+    for (const s of o.series) {
+      let best = null;
+      for (const p of s.points) if (!best || Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p;
+      if (best) { if (at == null) at = best[0]; rows.push(`${esc(s.name)}: ${esc(fmt(best[1]))}`); }
+    }
+    if (at == null) return;
+    cursor.setAttribute("x1", n(sx(at))); cursor.setAttribute("x2", n(sx(at))); cursor.setAttribute("visibility", "visible");
+    tip.innerHTML = `${esc(o.xLabel)} ${esc((o.xFormat || tickText)(at))}<br>${rows.join("<br>")}`; tip.hidden = false;
+    const fb = fig.getBoundingClientRect(), left = ev.clientX - fb.left + 12;
+    tip.style.left = Math.min(left, fb.width - tip.offsetWidth - 6) + "px"; tip.style.top = ev.clientY - fb.top - 10 + "px";
+  });
+  svg.addEventListener("mouseleave", () => { tip.hidden = true; cursor.setAttribute("visibility", "hidden"); });
+  return fig;
+}
+
+// ---- results -------------------------------------------------------------------------------------------------
+const worstStatus = list => (list.includes("fail") ? "fail" : list.includes("warn") ? "warn" : list.length ? "pass" : null);
+const statusBadge = s => (s ? `<span class="badge ${s === "pass" ? "PASS" : s === "warn" ? "WARN" : "FAIL"}">${esc(s)}</span>` : '<span class="badge NA">n/a</span>');
+const tile = (k, v, s) => `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s || "")}</div></div>`;
+const unitName = paired => t(paired ? "read pairs" : "reads", paired ? "对读段" : "条读段");
+
+function renderResult(res) {
+  const M = res.metrics, job = res.job, paired = res.paired, prof = M.profile, head = job.scope.mode === "head";
+  for (const u of state.urls) URL.revokeObjectURL(u);
+  state.urls = [];
+  $("results").hidden = false;
+  const taken = prof ? prof.pairs : job.scope.pairs;
+  const scopeText = head ? t(`first ${int(taken)} ${paired ? "pairs" : "reads"} only`, `仅文件开头的 ${int(taken)} ${paired ? "对" : "条"}`) : t("whole file", "整个文件");
+  const hd = res.header, hdText = hd ? ` · ${hd.platform ? hd.platform + " " : ""}${hd.instrument} · ${t("flowcell", "流动槽")} ${hd.flowcell} · ${t("lane", "泳道")} ${hd.lane}` : "";
+  $("res-meta").textContent = `${res.sample} · ${t(paired ? "paired-end" : "single-end", paired ? "双端" : "单端")} · ${scopeText}${hdText}`;
+  const badge = { complete: ["DONE", "COMPLETE", "已完成"], invalid_input: ["ESCALATE", "INPUT REJECTED", "输入被拒绝"], empty: ["FAIL", "NO READS", "没有读段"], cancelled: ["WARN", "CANCELLED", "已取消"], error: ["FAIL", "STOPPED", "已中止"] }[res.outcome];
+  $("res-badge").innerHTML = `<span class="badge ${badge[0]}" style="font-size:0.95rem;padding:0.35rem 0.85rem;">${esc(t(badge[1], badge[2]))}</span>`;
+  const head1 = {
+    complete: () => t(`${int(prof.pairs)} ${unitName(paired)} analysed in ${secs(res.ms)} · ${res.commands.length} commands, all exit 0`, `${secs(res.ms)} 内分析了 ${int(prof.pairs)} ${unitName(paired)} · ${res.commands.length} 条命令，退出码均为 0`),
+    invalid_input: () => t("The FASTQ failed validation. Nothing downstream was run.", "FASTQ 未通过校验，后续步骤均未运行。"),
+    empty: () => t("The FASTQ contains 0 reads.", "FASTQ 中没有读段。"),
+    cancelled: () => t("Run cancelled.", "运行已取消。"),
+    error: () => t(`Stopped at “${stepTitle(res.error.step)}”.`, `在“${stepTitle(res.error.step)}”步骤中止。`),
+  }[res.outcome]();
+  $("res-headline").textContent = head1;
+  $("res-sub").textContent = res.outcome === "complete"
+    ? t("These are measurements and the tools' own flags. The release decision is made by the SOP triage, not on this page.", "以下是测量值和各工具自身给出的标记；是否放行由 SOP 分诊决定，不在本页判定。")
+    : res.outcome === "invalid_input" ? t("A file that cannot be validated must not be passed on: SOP-NGS-042 §6.1 sends it to a human.", "无法通过校验的文件不得放行：按 SOP-NGS-042 §6.1 应交人工处理。")
+    : res.outcome === "error" ? t("Results below cover the steps that finished.", "下方仅包含已完成步骤的结果。") : "";
+
+  let callouts = "";
+  if (res.error) callouts += `<div class="callout ${res.outcome === "invalid_input" ? "esc" : "fail"}"><strong>${esc(stepTitle(res.error.step))}</strong><pre>${esc(res.error.message)}</pre></div>`;
+  if (head && prof) callouts += `<div class="callout warn">${esc(t(`Only the first ${int(prof.pairs)} ${unitName(paired)} were analysed. The start of a file is not a random sample: instrument FASTQs are ordered by tile, and FASTQs exported from an aligned BAM are ordered by genome position, which can leave most of the reference uncovered here. A truncated file would also go unnoticed. Treat this as a screen and run the whole file before any release decision.`, `只分析了文件开头的 ${int(prof.pairs)} ${unitName(paired)}。文件开头并不是随机样本：测序仪输出的 FASTQ 按 tile 排序，由已比对 BAM 导出的 FASTQ 则按基因组位置排序，这可能导致此处参考序列的大部分区域没有覆盖。文件是否被截断也无法发现。此结果仅供初筛，放行前请对整个文件运行。`))}</div>`;
+  if (M.align && M.align.subsample) callouts += `<div class="callout">${esc(t(`Alignment and coverage use a uniform subsample of the trimmed reads (probability ${M.align.subsample.probability}). Rates are estimates of the full file; depth and duplicate counts describe the subsample.`, `比对与覆盖度基于修剪后读段的均匀抽样（概率 ${M.align.subsample.probability}）。比例可作为整份文件的估计，深度与重复数则只代表抽样结果。`))}</div>`;
+  if (job.source === "example" && !EXAMPLES.find(e => e.id === job.example).real) callouts += `<div class="callout">${esc(t("Simulated reads generated in this page. The tools and their outputs are real; the library is not.", "读段为本页面生成的模拟数据。工具及其输出是真实的，文库不是。"))}</div>`;
+  $("res-callouts").innerHTML = callouts;
+
+  // triage hand-off
+  const hand = handoffPayload(res);
+  $("handoff-panel").hidden = res.outcome === "cancelled";
+  $("handoff-btn").disabled = !hand.payload;
+  $("handoff-text").textContent = t("The triage demo applies the SOP's sample-level rules to what was measured here: per-read %Q30 and the Read 2 drop (§3.2), zero reads (§3.4), FastQC flags with the assay exceptions (§4.1–§4.3) and unreadable input (§6.1). Lane-level rules need demultiplexing statistics.",
+    "分诊演示会把 SOP 的样本层面规则应用到这里测得的数据：各读段 %Q30 与 Read 2 下降（§3.2）、零读段（§3.4）、FastQC 标记及实验类型例外（§4.1–§4.3）、无法读取的输入（§6.1）。泳道层面的规则需要拆分统计数据。");
+  $("handoff-hint").textContent = hand.payload ? t(`Assay type: ${job.assay}`, `实验类型：${job.assay}`) : hand.why;
+  $("handoff-btn").onclick = () => {
+    const url = new URL($("triage-link").getAttribute("href"), location.href);
+    if (lang === "zh") url.searchParams.set("lang", "zh");
+    url.hash = "handoff=" + btoa(unescape(encodeURIComponent(JSON.stringify(hand.payload)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    if (!window.open(url.href, "_blank")) location.href = url.href;
+  };
+
+  // tiles
+  let tiles = "";
+  if (prof && prof.pairs) {
+    tiles += tile(t(paired ? "Read pairs" : "Reads", paired ? "读段对数" : "读段数"), int(prof.pairs), `${(prof.bases / 1e6).toFixed(prof.bases >= 1e8 ? 0 : 1)} Mb · ${t("mean length", "平均长度")} ${prof.reads.map(r => r.mean_len.toFixed(0)).join(" / ")} bp`);
+    tiles += tile(t("%Q30 by read", "各读段 %Q30"), prof.reads.map(r => pct(r.q30_pct)).join(" / "), `${paired ? "R1 / R2 · " : ""}${t("overall", "总体")} ${pct(prof.q30_pct)} · ${t("mean Q", "平均 Q")} ${prof.reads.map(r => r.mean_q.toFixed(1)).join(" / ")}`);
+  }
+  if (M.fastqc) {
+    const raw = M.fastqc.raw, ad = raw.map(f => (f.adapter ? f.adapter.end_pct : 0));
+    tiles += tile(t("Adapter at read end", "读段末端接头比例"), ad.map(v => pct(v)).join(" / "), `${t("FastQC, before trimming", "FastQC，修剪前")}${raw[0].adapter ? " · " + raw[0].adapter.name : ""}`);
+  }
+  if (M.trim) tiles += tile(t("Removed by trimming", "修剪去除"), pct(M.trim.bp_removed_pct, 2), t(`of bases · ${int(M.trim.removed_pairs)} ${paired ? "pairs" : "reads"} dropped`, `的碱基 · 丢弃 ${int(M.trim.removed_pairs)} ${paired ? "对" : "条"}`));
+  const A = M.align, C = M.coverage;
+  if (A) {
+    tiles += tile(t("Mapped", "比对率"), pct(A.mapped_pct, 2), `${int(A.mapped)} / ${int(A.reads)} ${t("reads", "条读段")} · ${A.reference}`);
+    if (paired) tiles += tile(t("Properly paired", "正确配对"), pct(A.proper_pct, 2), A.insert_median != null ? t(`median insert ${int(A.insert_median)} bp`, `插入片段中位数 ${int(A.insert_median)} bp`) : "");
+    tiles += tile(t("Duplicates", "重复"), pct(A.dup_pct, 2), t("of mapped reads (samtools markdup)", "占比对读段（samtools markdup）"));
+    tiles += tile(t("Mismatch rate", "错配率"), A.error_rate_pct == null ? "—" : A.error_rate_pct.toFixed(3) + "%", t("mismatches per aligned base", "每个比对碱基的错配数"));
+  }
+  if (C) tiles += tile(t("Mean depth", "平均深度"), depth(C.mean), `${t("median", "中位数")} ${int(C.median)}× · ≥10× ${pct(C.breadth[10])} · ≥30× ${pct(C.breadth[30])}`);
+  $("tiles").innerHTML = tiles;
+  $("tiles").hidden = !tiles;
+
+  // FastQC status matrix
+  $("fastqc-wrap").hidden = !M.fastqc;
+  if (M.fastqc) {
+    const cols = [];
+    for (const stage of ["raw", "trimmed"]) M.fastqc[stage].forEach((f, i) => {
+      const url = URL.createObjectURL(new Blob([f.html], { type: "text/html" })); state.urls.push(url);
+      cols.push({ f, label: `${paired ? "R" + (i + 1) + " " : ""}${stage === "raw" ? t("raw", "原始") : t("trimmed", "修剪后")}`, url });
+    });
+    $("fastqc-head").innerHTML = `<tr><th>${esc(t("Module", "模块"))}</th>${cols.map(c => `<th>${esc(c.label)}</th>`).join("")}</tr>`;
+    $("fastqc-body").innerHTML = FASTQC_MODULES.filter(mod => cols.some(c => c.f.statuses[mod])).map(mod => `<tr><td>${esc(mod)}</td>${cols.map(c => `<td>${statusBadge(c.f.statuses[mod])}</td>`).join("")}</tr>`).join("")
+      + `<tr><td>${esc(t("Full report", "完整报告"))}</td>${cols.map(c => `<td><a href="${c.url}" target="_blank" rel="noopener">${esc(t("open", "打开"))}</a></td>`).join("")}</tr>`;
+  }
+
+  // charts
+  const charts = $("charts");
+  charts.textContent = "";
+  const names = paired ? ["R1", "R2"] : [t("reads", "读段")], colors = ["var(--r1)", "var(--r2)"];
+  if (prof && prof.pairs) charts.appendChild(lineChart({ title: t("Mean base quality by cycle", "各循环的平均碱基质量"), sub: t("Before trimming (seqtk fqchk)", "修剪前（seqtk fqchk）"), xLabel: t("Cycle", "循环"), yLabel: t("Mean Phred quality", "平均 Phred 质量值"), yMin: 0, yMax: 42, xMin: 1,
+    refs: [{ y: 30, label: "Q30" }, { y: 20, label: "Q20" }], series: prof.reads.map((r, i) => ({ name: names[i], color: colors[i], dash: i === 1, points: r.curve.map((q, c) => [c + 1, q]) })) }));
+  if (M.fastqc && M.fastqc.raw.some(f => f.adapter)) {
+    const top = Math.max(...M.fastqc.raw.map(f => (f.adapter ? f.adapter.end_pct : 0)));
+    charts.appendChild(lineChart({ title: t("Adapter content by position", "各位置的接头含量"), sub: t("Cumulative % of reads, before trimming (FastQC, with its warn and fail levels)", "读段累计百分比，修剪前（FastQC，含其 warn 与 fail 阈值）"), xLabel: t("Position in read (bp)", "读段内位置（bp）"), yLabel: t("% of reads", "读段百分比"), yMin: 0, yMax: Math.max(12, top * 1.1),
+      refs: [{ y: 5, label: "warn" }, { y: 10, label: "fail" }], yFormat: v => v.toFixed(2) + "%",
+      series: M.fastqc.raw.map((f, i) => ({ name: `${names[i]} · ${f.adapter ? f.adapter.name : ""}`, color: colors[i], dash: i === 1, points: f.adapter ? f.adapter.points : [] })) }));
+  }
+  if (A && A.insert_hist.length && A.insert_median != null) {
+    const total = A.insert_hist.reduce((a, r) => a + r[1], 0);
+    let acc = 0, hi = A.insert_hist[A.insert_hist.length - 1][0];
+    for (const [size, n] of A.insert_hist) { acc += n; if (acc >= total * 0.995) { hi = size; break; } }
+    charts.appendChild(lineChart({ title: t("Insert size", "插入片段长度"), sub: t(`Aligned pairs (samtools stats) · median ${int(A.insert_median)} bp`, `已比对的读段对（samtools stats）· 中位数 ${int(A.insert_median)} bp`), xLabel: t("Insert size (bp)", "插入片段长度（bp）"), yLabel: t("Read pairs", "读段对数"), yMin: 0, xMin: 0, xMax: Math.max(hi, 50),
+      series: [{ name: t("pairs", "读段对"), color: "var(--r1)", area: true, points: A.insert_hist.filter(r => r[0] <= hi) }] }));
+  }
+  if (C && C.windows.length) {
+    let offset = 0, last = null; const pts = [], bands = [];
+    for (const w of C.windows) { if (last !== null && w.name !== last.name) { offset += last.end; bands.push(offset); } pts.push([offset + (w.start + w.end) / 2, w.mean]); last = w; }
+    const many = A.contigs > 1;
+    charts.appendChild(lineChart({ title: t("Depth along the reference", "沿参考序列的深度"), sub: t(`Mean depth per ${int(C.window)} bp window, duplicates excluded (mosdepth)${many ? ` · ${A.contigs} contigs end to end` : ""}`, `每 ${int(C.window)} bp 窗口的平均深度，不含重复读段（mosdepth）${many ? ` · ${A.contigs} 条序列首尾相接` : ""}`),
+      xLabel: t("Position (bp)", "位置（bp）"), yLabel: t("Depth (×)", "深度（×）"), yMin: 0, xMin: 0, bands, yFormat: v => v.toFixed(1) + "×", series: [{ name: t("depth", "深度"), color: "var(--r1)", area: true, points: pts }] }));
+  }
+  charts.hidden = !charts.children.length;
+
+  // details
+  const rows = [];
+  const row = (k, v) => rows.push(`<tr><th scope="row" style="width:16rem;">${esc(k)}</th><td>${v}</td></tr>`);
+  row(t("Input", "输入"), [job.r1, job.r2].filter(Boolean).map(f => `<code>${esc(f.name)}</code> ${esc(bytes(f.size))}${f.gz ? " (gzip)" : ""}`).join("<br>"));
+  if (prof && prof.pairs) row(t("Read profile", "读段统计"), prof.reads.map((r, i) => esc(`${paired ? "R" + (i + 1) + ": " : ""}${int(r.reads)} ${t("reads", "条")} · ${int(r.bases)} bp · Q30 ${pct(r.q30_pct, 2)} · ${t("mean Q", "平均 Q")} ${r.mean_q.toFixed(1)} · GC ${pct(r.gc_pct)}`)).join("<br>")
+    + `<br>${esc(t("Read and base counts are exact. %Q30 is weighted from seqtk's per-cycle table and agrees with exact counts to about 0.01 points.", "读段数与碱基数为精确值。%Q30 由 seqtk 的逐循环统计加权得到，与精确计数相差约 0.01 个百分点以内。"))}`);
+  if (M.trim) {
+    const T = M.trim;
+    row(t("Trimming", "修剪"), esc(t(`Adapter: ${T.adapter ? `${T.adapter.name} (${T.adapter.sequence})` : "none"} · quality cutoff Q${T.quality} · minimum length ${T.length} bp`, `接头：${T.adapter ? `${T.adapter.name}（${T.adapter.sequence}）` : "无"} · 质量阈值 Q${T.quality} · 最短长度 ${T.length} bp`)) + "<br>"
+      + esc(t(`${int(T.bp_in - T.bp_out)} of ${int(T.bp_in)} bp removed (${int(T.bp_quality)} bp by quality) · ${int(T.out_pairs)} of ${int(T.in_pairs)} ${paired ? "pairs" : "reads"} kept`, `在 ${int(T.bp_in)} bp 中去除 ${int(T.bp_in - T.bp_out)} bp（其中因质量去除 ${int(T.bp_quality)} bp）· ${int(T.in_pairs)} ${paired ? "对" : "条"}中保留 ${int(T.out_pairs)} ${paired ? "对" : "条"}`)) + "<br>"
+      + esc(T.poly_g ? t(`Poly-G trimming on (two-colour chemistry detected): ${int(T.poly_g_reads)} reads, ${int(T.poly_g_bases)} bp`, `已启用 poly-G 修剪（检测到双色化学）：${int(T.poly_g_reads)} 条读段，${int(T.poly_g_bases)} bp`) : t("Poly-G trimming off (no poly-G tails detected)", "未启用 poly-G 修剪（未检测到 poly-G 尾）")));
+  }
+  if (M.fastqc) row(t("FastQC duplication estimate", "FastQC 重复估计"), esc(M.fastqc.raw.map((f, i) => `${paired ? "R" + (i + 1) + ": " : ""}${f.dedup_pct == null ? "—" : pct(100 - f.dedup_pct)}`).join(" · ") + t(" of reads would be removed as duplicates (sequence-based, before trimming)", " 的读段会被判为重复（基于序列，修剪前）")));
+  if (A) {
+    row(t("Alignment", "比对"), esc(t(`${A.reference} · ${int(A.reference_length)} bp in ${A.contigs} sequence${A.contigs > 1 ? "s" : ""}`, `${A.reference} · ${int(A.reference_length)} bp，共 ${A.contigs} 条序列`)) + "<br>"
+      + esc(t(`${int(A.mapped)} of ${int(A.reads)} reads mapped (${pct(A.mapped_pct, 2)}) · ${int(A.mq0)} with mapping quality 0 · ${int(A.duplicates)} duplicates`, `${int(A.reads)} 条读段中 ${int(A.mapped)} 条比对成功（${pct(A.mapped_pct, 2)}）· ${int(A.mq0)} 条比对质量为 0 · ${int(A.duplicates)} 条重复`))
+      + (paired && A.insert_mean != null ? "<br>" + esc(t(`Insert size ${A.insert_mean.toFixed(1)} ± ${A.insert_sd.toFixed(1)} bp (mean ± SD)`, `插入片段长度 ${A.insert_mean.toFixed(1)} ± ${A.insert_sd.toFixed(1)} bp（均值 ± 标准差）`)) : "")
+      + (A.library_size ? "<br>" + esc(t(`Estimated library size ${int(A.library_size)} molecules`, `估计文库大小 ${int(A.library_size)} 个分子`)) : ""));
+    if (A.contigs > 1 && A.contigs <= 24) row(t("Reads per sequence", "各序列的读段数"), A.per_contig.map(c => `<code>${esc(c.name)}</code> ${esc(int(c.mapped))}`).join(" · "));
+  }
+  if (C) row(t("Coverage", "覆盖度"), esc(t(`Mean ${depth(C.mean)} · median ${int(C.median)}× · maximum ${int(C.max)}×`, `平均 ${depth(C.mean)} · 中位数 ${int(C.median)}× · 最大 ${int(C.max)}×`)) + "<br>"
+    + esc(t(`Bases covered at ≥1× ${pct(C.breadth[1])} · ≥10× ${pct(C.breadth[10])} · ≥30× ${pct(C.breadth[30])} · ≥100× ${pct(C.breadth[100])}`, `覆盖比例 ≥1× ${pct(C.breadth[1])} · ≥10× ${pct(C.breadth[10])} · ≥30× ${pct(C.breadth[30])} · ≥100× ${pct(C.breadth[100])}`))
+    + (C.uniform_pct != null ? "<br>" + esc(t(`${pct(C.uniform_pct)} of bases at or above 20% of the mean depth`, `${pct(C.uniform_pct)} 的碱基深度不低于平均深度的 20%`)) : ""));
+  if (res.engine) row(t("Engine", "引擎"), esc(`${res.engine.mode === "self" ? t("self-hosted", "自托管") : "biowasm CDN"} · ${res.engine.base}`) + "<br>" + [...new Set(res.commands.map(c => c.tool))].map(n => `<span class="chip">${esc(n)} ${esc(TOOLS[n].version)}</span>`).join(" "));
+  $("detail-body").innerHTML = rows.join("");
+  $("detail-wrap").hidden = false;
+
+  // exports
+  const dl = $("downloads");
+  dl.textContent = "";
+  const button = (label, fn, primary) => { const b = document.createElement("button"); b.className = "action" + (primary ? " primary" : ""); b.textContent = label; b.onclick = fn; dl.appendChild(b); };
+  $("download-panel").hidden = res.outcome === "cancelled" || !res.commands.length;
+  if (res.files.length) button(t("Download QC bundle (.zip)", "下载质控结果包（.zip）"), () => save(`${res.sample}_qc_bundle.zip`, makeZip(bundleEntries(res))), true);
+  if (res.commands.length) button("pipeline.sh", () => save(`${res.sample}_pipeline.sh`, new Blob([pipelineScript(res)], { type: "text/x-shellscript" })));
+  button("run_summary.json", () => save(`${res.sample}_run_summary.json`, new Blob([JSON.stringify(runSummary(res), null, 2)], { type: "application/json" })));
+  if (M.fastqc) M.fastqc.raw.forEach((f, i) => button(`fastqc_data.txt${paired ? " (R" + (i + 1) + ")" : ""}`, () => save(`${f.name}_fastqc_data.txt`, new Blob([f.data_text], { type: "text/plain" }))));
+
+  $("tile-last").textContent = secs(res.ms);
+  $("tile-last-sub").textContent = prof ? `${int(prof.pairs)} ${unitName(paired)} · ${res.commands.length} ${t("commands", "条命令")}` : t(`${res.commands.length} commands`, `${res.commands.length} 条命令`);
+  if (res.engine) { $("tile-source").textContent = res.engine.mode === "self" ? t("Self-hosted", "自托管") : "CDN"; $("tile-source-sub").textContent = res.engine.mode === "self" ? MANIFEST.self_hosted : "biowasm.com/cdn/v3"; }
+}
+const stepTitle = id => { const d = STEP_DEFS.find(s => s[0] === id); return d ? t(d[1], d[2]) : t("start-up", "启动"); };
+
+// ---- exports and hand-off ------------------------------------------------------------------------------------
+// What the triage demo needs to apply the SOP's sample-level rules. Only fixed vocabularies and numbers are sent.
+function handoffPayload(res) {
+  const job = res.job, M = res.metrics;
+  if (job.scope.mode === "head") return { payload: null, why: t("Not offered for a partial analysis. Run the whole file first.", "仅分析了部分读段时不提供此功能，请先对整个文件运行。") };
+  const p = { v: 1, sample_id: res.sample, assay: job.assay };
+  if (res.header) Object.assign(p, { run_id: `${res.header.instrument}_${res.header.run}`.slice(0, 48), flowcell: res.header.flowcell, lane: res.header.lane });
+  if (res.outcome === "invalid_input") return { payload: Object.assign(p, { error: "invalid_fastq" }) };
+  if (res.outcome === "empty") return { payload: Object.assign(p, { reads: 0 }) };
+  if (!M.profile || !M.fastqc) return { payload: null, why: t("The run stopped before FastQC finished.", "流程在 FastQC 完成前已中止。") };
+  const r = M.profile.reads;
+  Object.assign(p, { reads: M.profile.pairs, r1: Number(r[0].q30_pct.toFixed(2)), mean_q: Number((r.reduce((a, x) => a + x.mean_q * x.bases, 0) / M.profile.bases).toFixed(2)) });
+  if (r[1]) p.r2 = Number(r[1].q30_pct.toFixed(2));
+  p.fastqc = {};
+  for (const mod of FASTQC_MODULES) { const w = worstStatus(M.fastqc.raw.map(f => f.statuses[mod]).filter(Boolean)); if (w) p.fastqc[mod] = w; }
+  if (res.outcome !== "complete") p.error = "incomplete_run";
+  return { payload: p };
+}
+function pipelineScript(res) {
+  const used = [...new Set(res.commands.map(c => c.tool))];
+  const lines = ["#!/usr/bin/env bash", "# Commands run in WebAssembly by the NGS QC Triage FASTQ pipeline page, written as you would run them natively.",
+    `# Generated ${res.started} · sample ${res.sample}`, "# Tool versions: " + used.map(n => `${n} ${TOOLS[n].version}`).join(", "),
+    "# Run it in a folder that holds your input files; the lines below give them the names the page used.",
+    ...[res.job.r1, res.job.r2].filter(Boolean).map((f, i) => `#   R${i + 1}: ${f.name} (${f.size} bytes)`),
+    ...(res.job.ref ? [`#   reference: ${res.job.ref.label}${res.job.ref.text ? ` (built in; ${res.job.ref.file} is included in the QC bundle)` : ""}`] : []),
+    "set -euo pipefail", "mkdir -p trim",
+    ...(res.mounts || []).filter(m => !m.builtin && (m.gunzip || m.original !== m.name)).map(m => (m.gunzip ? `gunzip -c ${shq(m.original)} > ${shq(m.name)}` : `ln -sf ${shq(m.original)} ${shq(m.name)}`)), ""];
+  let step = null;
+  for (const c of res.commands) {
+    if (c.step !== step) { step = c.step; const d = STEP_DEFS.find(s => s[0] === step); lines.push(`# ${d ? d[1] : step}`); }
+    lines.push(shellLine(c) + (c.code === 0 ? "" : `   # exited ${c.code} in the browser`));
+  }
+  return lines.join("\n") + "\n";
+}
+function runSummary(res) {
+  const M = res.metrics, strip = f => { const o = Object.assign({}, f); delete o.html; delete o.data_text; return o; };
+  const used = [...new Set(["base", ...res.commands.map(c => c.tool)])];
+  return {
+    schema: "ngs-qc-triage/fastq-pipeline/1", page_version: PAGE_VERSION, generated: res.started, sample: res.sample, layout: res.paired ? "paired-end" : "single-end",
+    outcome: res.outcome, error: res.error, duration_ms: Math.round(res.ms), assay_type: res.job.assay,
+    scope: res.job.scope.mode === "head" ? { mode: "first_reads", requested: res.job.scope.pairs, analysed: M.profile ? M.profile.pairs : null } : { mode: "whole_file" },
+    inputs: [res.job.r1, res.job.r2].filter(Boolean).map((f, i) => ({ read: i + 1, name: f.name, bytes: f.size, gzip: f.gz })),
+    reference: res.job.ref ? { id: res.job.ref.id, label: res.job.ref.label } : null, read_header: res.header,
+    engine: res.engine && Object.assign({}, res.engine, { tools: used.map(n => ({ name: n, version: TOOLS[n].version, license: TOOLS[n].license, source: TOOLS[n].source,
+      files: Object.entries(MANIFEST.files).filter(([k]) => k.startsWith(`${TOOLS[n].tool}/${TOOLS[n].version}/`)).map(([k, v]) => ({ path: k, sha256: v.sha256 })) })) }),
+    commands: res.commands.map(c => ({ step: c.step, command: shellLine(c), exit_code: c.code, ms: c.ms })),
+    metrics: { profile: M.profile || null, trimming: M.trim || null, fastqc: M.fastqc ? { raw: M.fastqc.raw.map(strip), trimmed: M.fastqc.trimmed.map(strip) } : null,
+      alignment: M.align || null, coverage: M.coverage ? Object.assign({}, M.coverage, { windows: undefined }) : null },
+  };
+}
+function bundleEntries(res) {
+  const enc = new TextEncoder(), dir = res.sample + "/";
+  const readme = [`QC bundle for ${res.sample}`, `Generated ${res.started} in a web browser by the NGS QC Triage FASTQ pipeline page (v${PAGE_VERSION}).`, "",
+    "These are the tools' own output files. Run `multiqc .` in this folder to build a MultiQC report.", "pipeline.sh repeats the same commands natively: copy your FASTQ files into this folder and run it there.",
+    "run_summary.json holds the parsed metrics, tool versions and file hashes.", ""].join("\n");
+  const ref = res.job.ref && res.job.ref.text ? [{ name: dir + res.job.ref.file, data: enc.encode(res.job.ref.text) }] : [];
+  return [{ name: dir + "README.txt", data: enc.encode(readme) }, { name: dir + "pipeline.sh", data: enc.encode(pipelineScript(res)) }, { name: dir + "run_summary.json", data: enc.encode(JSON.stringify(runSummary(res), null, 2)) }, ...ref,
+    ...res.files.map(f => ({ name: dir + f.path, data: typeof f.data === "string" ? enc.encode(f.data) : f.data }))];
+}
+const CRC_TABLE = (() => { const tb = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; } return tb; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+// Stored (uncompressed) zip: the large members are already-compressed FastQC archives.
+function makeZip(entries) {
+  const enc = new TextEncoder(), parts = [], central = [], now = new Date();
+  const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  let offset = 0;
+  for (const e of entries) {
+    const name = enc.encode(e.name), crc = crc32(e.data), local = new DataView(new ArrayBuffer(30)), cd = new DataView(new ArrayBuffer(46));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true); local.setUint16(10, time, true); local.setUint16(12, date, true);
+    local.setUint32(14, crc, true); local.setUint32(18, e.data.length, true); local.setUint32(22, e.data.length, true); local.setUint16(26, name.length, true);
+    cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true); cd.setUint16(12, time, true); cd.setUint16(14, date, true);
+    cd.setUint32(16, crc, true); cd.setUint32(20, e.data.length, true); cd.setUint32(24, e.data.length, true); cd.setUint16(28, name.length, true); cd.setUint32(42, offset, true);
+    parts.push(local, name, e.data); central.push(cd, name);
+    offset += 30 + name.length + e.data.length;
+  }
+  const cdSize = central.reduce((a, p) => a + p.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: "application/zip" });
+}
+function save(name, blob) {
+  const a = document.createElement("a"), url = URL.createObjectURL(blob);
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// ---- wiring --------------------------------------------------------------------------------------------------
+function setBusy(busy) {
+  state.running = busy;
+  document.querySelectorAll("button.preset").forEach(b => (b.disabled = busy));
+  $("run-btn").disabled = busy || !state.fastq.length;
+  $("cancel-btn").hidden = !busy;
+}
+async function start(makeJob) {
+  if (state.running) return;
+  setBusy(true);
+  $("input-hint").textContent = "";
+  let job;
+  try { job = await makeJob(); }
+  catch (e) { setBusy(false); renderFiles(); $("input-hint").textContent = String(e.message || e); return; }
+  $("results").hidden = true;
+  if (state.view) clearInterval(state.view.timer);
+  const view = (state.view = new RunView(job));
+  $("run-section").scrollIntoView({ behavior: "smooth", block: "start" });
+  const res = await runPipeline(job, view);
+  state.last = res;
+  window.ngsqc.result = res;
+  renderResult(res);
+  setBusy(false);
+  renderFiles();
+}
+function renderExamples() {
+  const grid = $("preset-grid");
+  grid.textContent = "";
+  for (const ex of EXAMPLES) {
+    const b = document.createElement("button");
+    b.className = "preset"; b.dataset.example = ex.id; b.disabled = state.running;
+    b.innerHTML = `<strong>${esc(t(...ex.title))}</strong><span>${esc(t(...ex.sub))}</span>`;
+    b.onclick = () => { document.querySelectorAll("button.preset").forEach(x => x.classList.toggle("active", x === b)); start(() => jobFromExample(ex)); };
+    grid.appendChild(b);
+  }
+}
+function renderFiles() {
+  const ul = $("file-list");
+  ul.textContent = "";
+  const add = (role, f, meta) => { const li = document.createElement("li"); li.innerHTML = `<span class="role">${esc(role)}</span><span class="fname">${esc(f.name)}</span><span class="fmeta">${esc(meta)}</span>`; ul.appendChild(li); };
+  state.fastq.forEach((f, i) => add(state.fastq.length === 2 ? `R${i + 1}` : t("Reads", "读段"), f, `${bytes(f.size)} · ${t("about", "约")} ${int(estReads(f))} ${t("reads", "条读段")}`));
+  if (state.refFile) add(t("Reference", "参考序列"), state.refFile, bytes(state.refFile.size));
+  $("clear-btn").hidden = !state.fastq.length && !state.refFile;
+  $("run-btn").disabled = state.running || !state.fastq.length;
+  const custom = $("ref-select").querySelector('option[value="custom"]');
+  custom.disabled = !state.refFile;
+  custom.textContent = state.refFile ? t(`Your FASTA: ${state.refFile.name}`, `你的 FASTA：${state.refFile.name}`) : t("Your FASTA (drop a file first)", "你的 FASTA（请先拖入文件）");
+  if (!state.refFile && $("ref-select").value === "custom") $("ref-select").value = "phix";
+  if (state.fastq.length && !state.running) {
+    const sc = resolveScope($("scope-select").value, state.fastq.map(f => ({ size: f.size, gz: gzCache.get(f) })));
+    const per = state.fastq.length === 2 ? t("pairs", "对") : t("reads", "条");
+    // measured in testing: about 5.5 s per 100,000 pairs for the read-level steps, 18 s per 100,000 pairs aligned
+    const o = readOptions(), eta = n => secs(Math.max(3000, n * 0.055 + (o.ref === "none" ? 0 : Math.min(n, o.cap) * 0.18)));
+    $("input-hint").textContent = sc.mode === "all"
+      ? t(`Will analyse the whole file: about ${int(sc.est)} ${per}, roughly ${eta(sc.est)}.`, `将分析整个文件：约 ${int(sc.est)} ${per}，大约需要 ${eta(sc.est)}。`)
+      : t(`Will analyse the first ${int(sc.pairs)} ${per} of about ${int(sc.est)}${sc.auto ? " (the file is large; choose “Whole file” to override)" : ""}.`, `将分析约 ${int(sc.est)} ${per}中的前 ${int(sc.pairs)} ${per}${sc.auto ? "（文件较大；如需分析全部，请选择“整个文件”）" : ""}。`);
+  }
+}
+async function addFiles(list) {
+  const files = [...list], fq = files.filter(f => FASTQ_RE.test(f.name)), fa = files.filter(f => !FASTQ_RE.test(f.name) && FASTA_RE.test(f.name));
+  const other = files.filter(f => !FASTQ_RE.test(f.name) && !FASTA_RE.test(f.name));
+  let msg = "";
+  if (fq.length > 2) msg = t("One sample at a time: one file for single-end, or R1 and R2. Concatenate lanes first.", "一次只能分析一个样本：单端 1 个文件，或 R1 与 R2 两个文件。多泳道文件请先合并。");
+  else if (fq.length) state.fastq = fq.length === 1 && state.fastq.length === 1 && state.fastq[0].name !== fq[0].name ? [...state.fastq, ...fq] : fq;
+  if (fa.length) { state.refFile = fa[0]; }
+  if (other.length) msg = t(`Not a FASTQ or FASTA file: ${other.map(f => f.name).join(", ")}`, `不是 FASTQ 或 FASTA 文件：${other.map(f => f.name).join("、")}`);
+  state.fastq.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  await Promise.all([...state.fastq, ...(state.refFile ? [state.refFile] : [])].map(isGzip));
+  if (fa.length) $("ref-select").querySelector('option[value="custom"]').disabled = false;
+  renderFiles();
+  if (fa.length) $("ref-select").value = "custom";
+  if (msg) $("input-hint").textContent = msg;
+}
+function setLang(next) {
+  lang = next;
+  document.documentElement.lang = t("en", "zh-Hans");
+  document.querySelectorAll("[data-zh]").forEach(el => { el.dataset.en ??= el.innerHTML; el.innerHTML = t(el.dataset.en, el.dataset.zh); });
+  const btn = $("lang-toggle");
+  btn.textContent = t("中文", "English"); btn.lang = t("zh-Hans", "en");
+  $("triage-link").setAttribute("href", "index.html" + (lang === "zh" ? "?lang=zh" : ""));
+  renderExamples(); renderFiles();
+  if (state.view) state.view.build();
+  if (state.last) renderResult(state.last);
+}
+
+window.ngsqc = { result: null, examples: EXAMPLES.map(e => e.id), runExample: id => start(() => jobFromExample(EXAMPLES.find(e => e.id === id))), addFiles, version: PAGE_VERSION };
+renderExamples();
+renderFiles();
+const dz = $("dropzone"), fi = $("file-input");
+fi.onchange = e => { addFiles(e.target.files); fi.value = ""; };
+dz.ondragover = e => { e.preventDefault(); dz.classList.add("drag"); };
+dz.ondragleave = () => dz.classList.remove("drag");
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove("drag"); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); };
+for (const id of ["scope-select", "ref-select", "cap-select"]) $(id).onchange = renderFiles;
+$("run-btn").onclick = () => start(jobFromUploads);
+$("cancel-btn").onclick = () => { if (state.engine) state.engine.terminate(); };
+$("clear-btn").onclick = () => { state.fastq = []; state.refFile = null; $("input-hint").textContent = ""; renderFiles(); };
+$("lang-toggle").onclick = () => {
+  setLang(t("zh", "en"));
+  const url = new URL(location.href);
+  if (url.protocol === "http:" || url.protocol === "https:") {
+    if (lang === "zh") url.searchParams.set("lang", "zh"); else url.searchParams.delete("lang");
+    history.replaceState(history.state, "", url);
+  }
+};
+if (new URLSearchParams(location.search).get("lang") === "zh") setLang("zh");
+</script>
+</body>
+</html>
