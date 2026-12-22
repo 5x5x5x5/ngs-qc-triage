@@ -280,7 +280,7 @@ function triageRun(run) {
       const q30 = (s.r1 !== undefined && s.r2 !== undefined) ? (s.r1 + s.r2) / 2 : (s.q30 ?? null);
       const minR = (s.r1 !== undefined && s.r2 !== undefined) ? Math.min(s.r1, s.r2) : q30;
       const reasons = [], notes = [], cites = new Set();
-      let hardFail = false, escalate = false, warn = false;
+      let hardFail = false, softFail = false, escalate = false, warn = false, q30Warn = false;
 
       if (s.parseError) { escalate = true; reasons.push(s.parseError); cites.add("SOP-NGS-042 §6.1"); }
       if (s.reads === 0 && !s.parseError) { hardFail = true; reasons.push("0 reads (empty/dropped library)."); cites.add("SOP-NGS-042 §3.4"); }
@@ -289,7 +289,11 @@ function triageRun(run) {
 
       if (q30 !== null && s.reads > 0) {
         if (q30 < 75 || (minR !== null && minR < 70)) { badQ30++; hardFail = true; reasons.push(`%Q30=${q30.toFixed(1)}% (min read ${minR.toFixed(1)}% below floor).`); cites.add("SOP-NGS-042 §3.2"); }
-        else if (q30 < 85 || (minR !== null && minR < 80)) { badQ30++; warn = true; reasons.push(`%Q30=${q30.toFixed(1)}% (75–84.9% warning band).`); cites.add("SOP-NGS-042 §3.2"); }
+        else if (q30 < 85 || (minR !== null && minR < 80)) {
+          badQ30++; warn = true; q30Warn = true; reasons.push(`%Q30=${q30.toFixed(1)}% (75–84.9% warning band).`); cites.add("SOP-NGS-042 §3.2");
+          // §3.2: conditional release needs mean Q >= 30. Applied when a mean Q-score was supplied with the sample.
+          if (typeof s.meanQ === "number" && s.meanQ < 30) { escalate = true; reasons.push(`Mean Q=${s.meanQ.toFixed(1)} (< 30; not eligible for conditional release).`); }
+        }
         if (s.r1 !== undefined && s.r2 !== undefined && (s.r1 - s.r2) > 10) {
           badQ30++; escalate = true; reasons.push(`Read 2 phasing drop: R1 ${s.r1.toFixed(1)}% → R2 ${s.r2.toFixed(1)}% (−${(s.r1-s.r2).toFixed(1)} pts).`); cites.add("SOP-NGS-042 §3.2");
         }
@@ -306,10 +310,17 @@ function triageRun(run) {
           escalate = true; reasons.push(`FastQC GC content fail on ${assay} (escalate for contamination review).`); cites.add("SOP-NGS-042 §4.3");
         }
         if (s.fastqc["Per base sequence quality"] === "fail") {
-          hardFail = true; reasons.push("FastQC Per base sequence quality fail."); cites.add("SOP-NGS-042 §4.1");
+          if (q30 !== null && q30 >= 85) { warn = true; reasons.push("FastQC Per base sequence quality failed, but %Q30 >= 85% (tail decay; confirm trimming)."); }
+          else { softFail = true; reasons.push("FastQC Per base sequence quality fail."); }
+          cites.add("SOP-NGS-042 §4.1");
+        }
+        if (s.fastqc["Adapter Content"] === "fail") {
+          if (q30 !== null && q30 < 80) { softFail = true; reasons.push("FastQC Adapter Content failed alongside low %Q30 (< 80%; suspected adapter-dimer failure)."); cites.add("SOP-NGS-042 §4.1"); }
+          else if (q30Warn) { escalate = true; reasons.push("FastQC Adapter Content failed on a sample in the %Q30 warning band (not eligible for conditional release)."); cites.add("SOP-NGS-042 §3.2"); }
+          else { warn = true; reasons.push("FastQC Adapter Content failed with passing base quality (confirm downstream trimming)."); cites.add("SOP-NGS-042 §4.1"); }
         }
       }
-      return { s, assay, q30, reasons, notes, cites, hardFail, escalate, warn };
+      return { s, assay, q30, reasons, notes, cites, hardFail, softFail, escalate, warn };
     });
 
     const laneDefect = lane.samples.length >= 2 && (badQ30 / lane.samples.length) >= 0.5;
@@ -330,6 +341,7 @@ function triageRun(run) {
       if (p.s.parseError) dec = "ESCALATE";
       else if (p.hardFail) dec = "FAIL";
       else if (p.escalate) dec = "ESCALATE";
+      else if (p.softFail) dec = "FAIL";
       else if (p.warn) dec = "WARN";
 
       const release = dec === "PASS" || (dec === "WARN" && !laneDefect);
