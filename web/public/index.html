@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-zh="NGS 测序质控分诊互动演示（SOP-NGS-042）">NGS QC Triage — Interactive Demo (SOP-NGS-042)</title>
-<meta name="description" content="Interactive sequencing-run QC triage demo: drop an Illumina bcl2fastq Stats.json or FastQC file, or explore real public runs with SOP-NGS-042 citations and transfer manifests.">
+<title>NGS QC Triage — Interactive Demo (SOP-NGS-042)</title>
+<meta name="description" content="Interactive sequencing-run QC triage demo: inspect public Illumina runs or drop a validated bcl2fastq Stats.json or FastQC fastqc_data.txt file locally in your browser with SOP-NGS-042 citations and transfer/quarantine manifests.">
 <style>
   :root {
     --bg: #f8f9fb; --card: #ffffff; --ink: #111827; --muted: #4b5563; --line: #e5e7eb;
@@ -19,6 +19,8 @@
   header p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.95rem; }
   .links a { color: var(--accent); text-decoration: none; font-weight: 600; margin-left: 1rem; font-size: 0.9rem; }
   .links a:hover { text-decoration: underline; }
+  .caveat { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 8px; padding: 0.85rem 1rem; font-size: 0.88rem; margin-bottom: 1rem; }
+  .caveat strong { color: #78350f; }
   .ops-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.85rem 1rem; }
   .stat .k { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
@@ -33,15 +35,19 @@
   button.preset:hover, button.preset.active { border-color: var(--accent); background: #f0f5fc; }
   button.preset strong { display: block; font-size: 0.88rem; }
   button.preset span { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 0.15rem; }
-  .dropzone { display: block; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 1.2rem; text-align: center; color: var(--muted); cursor: pointer; background: #fafbfd; }
+  .dropzone { display: block; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 1.1rem; text-align: center; color: var(--muted); cursor: pointer; background: #fafbfd; }
   .dropzone.drag { border-color: var(--accent); background: #eff6ff; }
   /* visually hidden, not display:none, so the file picker stays reachable by keyboard */
   .dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
   .dropzone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .upload-note { font-size: 0.8rem; color: var(--muted); margin: 0.55rem 0 0; }
+  .error-banner { display: none; background: var(--fail-bg); border: 1px solid #fecaca; color: var(--fail); border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1.25rem; font-size: 0.9rem; }
+  .error-banner.visible { display: block; }
   .row-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.75rem; align-items: center; }
   select, button.action { font: inherit; font-size: 0.88rem; padding: 0.45rem 0.8rem; border-radius: 6px; border: 1px solid var(--line); background: #fff; }
   button.action.primary { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; font-weight: 600; }
   button.action { cursor: pointer; }
+  button.action:disabled { opacity: 0.45; cursor: not-allowed; }
   .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.03em; }
   .PASS { background: var(--pass-bg); color: var(--pass); }
   .WARN { background: var(--warn-bg); color: var(--warn); }
@@ -58,8 +64,6 @@
   .cite { display: inline-block; font-size: 0.75rem; background: #eef2ff; color: #3730a3; padding: 0.1rem 0.4rem; border-radius: 4px; margin: 0.1rem 0.2rem 0.1rem 0; font-family: ui-monospace, monospace; }
   ul.actions { margin: 0.5rem 0 0; padding-left: 1.2rem; }
   ul.actions li { margin-bottom: 0.3rem; }
-  .zh-note { margin: 0 0 0.6rem; font-size: 0.82rem; color: var(--muted); }
-  .zh-note:empty { display: none; }
   footer { margin-top: 2rem; font-size: 0.84rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1rem; }
 </style>
 </head>
@@ -67,49 +71,56 @@
 <div class="wrap">
   <header>
     <div>
-      <h1 data-zh="NGS 测序质控分诊：从卫星实验室到传输清单">NGS QC Triage — Satellite Lab to Transfer Manifest</h1>
-      <p data-zh="《把我的老工作自动化》第 4 站（生物信息学，Q² Solutions / Q² Genomics，北京卫星实验室）。基于 SOP-NGS-042 的确定性规则引擎，附 SOP 条款引用检索。">Stop 4 of <em>Automate My Old Jobs</em> (Bioinformatics, Q² Solutions / Q² Genomics). Deterministic SOP-NGS-042 engine + SOP citation retrieval.</p>
+      <h1>NGS QC Triage — Satellite Lab to Transfer Manifest</h1>
+      <p>Stop 4 of <em>Automate My Old Jobs</em> (Bioinformatics, Q² Solutions / Q² Genomics). Deterministic SOP-NGS-042 rule engine with checked clause citations.</p>
     </div>
     <div class="links">
-      <a href="https://danielsiegle.com/old-jobs/" data-zh="← 返回总览">← Tour Hub</a>
-      <a href="https://github.com/5x5x5x5/ngs-qc-triage" data-zh="GitHub 仓库">GitHub Repo</a>
-      <button class="action" id="lang-toggle" lang="zh-Hans" style="margin-left:1rem;">中文</button>
+      <a href="https://danielsiegle.com/old-jobs/">← Tour Hub</a>
+      <a href="https://github.com/5x5x5x5/ngs-qc-triage">GitHub Repo</a>
+      <!-- Chinese localization toggle disabled pending native-speaker review -->
     </div>
   </header>
 
-  <section class="ops-strip" aria-label="Operations and Benchmark Telemetry">
-    <div class="stat"><div class="k" data-zh="基准测试准确率">Benchmark Accuracy</div><div class="v">100.0%</div><div class="s" data-zh="12 个场景 · 45 个样本（简单阈值法为 82.2%）">12 scenarios · 45 samples vs 82.2% naive</div></div>
-    <div class="stat"><div class="k" data-zh="严重误放行">Critical False-PASS</div><div class="v">0.0%</div><div class="s" data-zh="0/45（简单阈值基线：6 例 / 13.3%）">0/45 (naive baseline: 6 / 13.3%)</div></div>
-    <div class="stat"><div class="k" data-zh="SOP 引用召回率">SOP Citation Recall</div><div class="v">100.0%</div><div class="s" data-zh="逐字引用 SOP-NGS-042 §3.1–§7.1">Verbatim SOP-NGS-042 §3.1–§7.1</div></div>
-    <div class="stat"><div class="k" data-zh="离线延迟">Offline Latency</div><div class="v" id="live-latency">0.52 ms</div><div class="s" id="live-latency-sub">p50 · 3.98 ms p95 · $0.00/1k runs</div></div>
+  <div class="caveat" role="note">
+    <strong>Python self-test benchmark:</strong> 8 of 12 scenarios are synthetic edge cases written alongside the rules, and the naive baseline is the same rule engine with SOP-aware checks switched off. Each rule also names its own fallback SOP section, so citation checks verify rule-to-clause wiring rather than independent retrieval quality. These scores illustrate what a threshold-only script misses; they are not an independent accuracy estimate. Browser latency below is measured on the active run.
+  </div>
+
+  <section class="ops-strip" aria-label="Python Self-Test Summary and Browser Timing">
+    <div class="stat"><div class="k">Python Self-Test Match</div><div class="v">45 / 45</div><div class="s">12 scenarios (8 synthetic) vs 82.2% weakened baseline</div></div>
+    <div class="stat"><div class="k">Critical False-PASS</div><div class="v">0 / 45</div><div class="s">Weakened baseline cleared 6 / 45 (13.3%)</div></div>
+    <div class="stat"><div class="k">SOP Clause Wiring</div><div class="v">100.0%</div><div class="s">Fallback clauses included · SOP-NGS-042 §3.1–§7.1</div></div>
+    <div class="stat"><div class="k">Browser Latency</div><div class="v" id="live-latency">—</div><div class="s" id="live-latency-sub">measured in-browser on active run</div></div>
   </section>
 
   <section class="controls">
     <div class="panel">
-      <h2 data-zh="1. 查看真实的公开 Illumina 测序批次与边界案例">1. Inspect Real Public Illumina Runs &amp; Edge Cases</h2>
+      <h2>1. Inspect Public Illumina Run Excerpts &amp; Edge Cases</h2>
       <div class="preset-grid" id="preset-grid"></div>
     </div>
     <div class="panel">
-      <h2 data-zh="2. 或上传你自己的质控文件（仅在浏览器本地处理）">2. Or Drop Your Own QC File (Client-Side)</h2>
+      <h2>2. Or Drop Your Own QC File (Client-Side)</h2>
       <label class="dropzone" id="dropzone">
         <input type="file" id="file-input" accept=".json,.txt">
-        <strong data-zh="拖入 <code>Stats.json</code>（Illumina bcl2fastq）或 <code>fastqc_data.txt</code>">Drop <code>Stats.json</code> (Illumina bcl2fastq) or <code>fastqc_data.txt</code></strong><br>
-        <span data-zh="仅在浏览器本地运行，数据不会离开你的电脑。">Runs locally in your browser — no data leaves your machine.</span>
+        <strong>Drop one <code>Stats.json</code> (Illumina bcl2fastq) or <code>fastqc_data.txt</code></strong><br>
+        <span>Runs locally in your browser — no data leaves your machine.</span>
       </label>
+      <p class="upload-note">NovaSeq BCL Convert directories (<code>Demultiplex_Stats.csv</code> / <code>Quality_Metrics.csv</code>) and <code>*_fastqc.zip</code> archives are supported via the Python CLI (<code>uv run ngs-qc-triage triage</code>), not single-file browser upload.</p>
       <div class="row-actions">
-        <label for="assay-select" style="font-size:0.84rem;color:var(--muted);" data-zh="实验类型：">Assay type:</label>
+        <label for="assay-select" style="font-size:0.84rem;color:var(--muted);">Assay type:</label>
         <select id="assay-select">
-          <option value="wgs" data-zh="全基因组测序（WGS，鸟枪法）">WGS (Shotgun)</option>
-          <option value="wes" data-zh="全外显子组测序（WES）">WES</option>
-          <option value="targeted_panel" data-zh="靶向面板（§4.2）">Targeted Panel (§4.2)</option>
-          <option value="amplicon" data-zh="扩增子（§4.2）">Amplicon (§4.2)</option>
-          <option value="rna_seq" data-zh="转录组测序（RNA-Seq，§4.2）">RNA-Seq (§4.2)</option>
+          <option value="wgs">WGS (Shotgun)</option>
+          <option value="wes">WES</option>
+          <option value="targeted_panel">Targeted Panel (§4.2)</option>
+          <option value="amplicon">Amplicon (§4.2)</option>
+          <option value="rna_seq">RNA-Seq (§4.2)</option>
         </select>
-        <button class="action primary" id="dl-transfer" data-zh="下载 transfer_manifest.csv">Download transfer_manifest.csv</button>
-        <button class="action" id="dl-quarantine" data-zh="下载 quarantine_manifest.csv">Download quarantine_manifest.csv</button>
+        <button class="action primary" id="dl-transfer">Download transfer_manifest.csv</button>
+        <button class="action" id="dl-quarantine">Download quarantine_manifest.csv</button>
       </div>
     </div>
   </section>
+
+  <div class="error-banner" id="upload-error" role="alert"></div>
 
   <section id="results">
     <div class="summary-banner">
@@ -122,22 +133,20 @@
     </div>
 
     <div class="panel" id="human-panel" style="margin-bottom:1.25rem;display:none;">
-      <h2 data-zh="需人工处理的事项（由生物信息分析人员负责，SOP-NGS-042 §7.1）">Human Bioinformatician Action Items (Stays Human — SOP-NGS-042 §7.1)</h2>
+      <h2>Human Bioinformatician Action Items (Stays Human — SOP-NGS-042 §7.1)</h2>
       <ul class="actions" id="human-actions"></ul>
     </div>
 
-    <p class="zh-note" data-zh="判定原因为系统原文输出，保留英文。"></p>
-
     <div class="table-wrap">
       <table>
-        <thead><tr><th data-zh="泳道">Lane</th><th>%PF</th><th data-zh="未识别序列 %">Undetermined %</th><th data-zh="泳道缺陷？">Lane Defect?</th><th data-zh="判定">Decision</th><th data-zh="SOP 引用与原因">SOP Citations &amp; Reasons</th></tr></thead>
+        <thead><tr><th>Lane</th><th>%PF</th><th>Undetermined %</th><th>Lane Defect?</th><th>Decision</th><th>SOP Citations &amp; Reasons</th></tr></thead>
         <tbody id="lane-tbody"></tbody>
       </table>
     </div>
 
     <div class="table-wrap">
       <table>
-        <thead><tr><th data-zh="泳道">Lane</th><th data-zh="样本">Sample</th><th data-zh="实验类型">Assay</th><th data-zh="读段数">Reads</th><th>%Q30</th><th data-zh="判定">Decision</th><th data-zh="可传输？">Transfer?</th><th data-zh="SOP 引用与依据">SOP Citations &amp; Rationale</th></tr></thead>
+        <thead><tr><th>Lane</th><th>Sample</th><th>Assay</th><th>Reads</th><th>%Q30</th><th>Decision</th><th>Transfer?</th><th>SOP Citations &amp; Rationale</th></tr></thead>
         <tbody id="sample-tbody"></tbody>
       </table>
     </div>
@@ -145,105 +154,135 @@
 
   <section class="boundary">
     <div class="panel">
-      <h2 data-zh="系统自动完成">Automated by System</h2>
+      <h2>Automated by System</h2>
       <ul class="actions">
-        <li data-zh="确定性地解析 Illumina <code>bcl2fastq</code> 的 <code>Stats.json</code> 和 <code>FastQC</code> 报告（数值计算不经过大模型）。">Parse Illumina <code>bcl2fastq</code> <code>Stats.json</code> and <code>FastQC</code> reports deterministically (zero LLM arithmetic).</li>
-        <li data-zh="识别泳道级批次缺陷（§5.1）、Read 2 质量骤降（phasing，§3.2）、混样文库掉样（§3.4），以及与实验类型相关的生物学例外（§4.2）。">Detect lane-level batch defects (§5.1), Read 2 phasing drops (§3.2), pool dropouts (§3.4), and biological assay exceptions (§4.2).</li>
-        <li data-zh="附上 <code>SOP-NGS-042</code> 条款原文引用，并分别生成 <code>transfer_manifest.csv</code> 与 <code>quarantine_manifest.csv</code>。">Attach verbatim <code>SOP-NGS-042</code> citations and emit split <code>transfer_manifest.csv</code> / <code>quarantine_manifest.csv</code>.</li>
+        <li>Parse Illumina <code>bcl2fastq</code> <code>Stats.json</code> and <code>FastQC</code> reports deterministically (zero LLM arithmetic).</li>
+        <li>Detect lane-level batch defects (§5.1), Read 2 phasing drops (§3.2), adapter failures (§4.1/§3.2), pool dropouts (§3.4), and biological assay exceptions (§4.2).</li>
+        <li>Attach verbatim <code>SOP-NGS-042</code> citations and emit split <code>transfer_manifest.csv</code> / <code>quarantine_manifest.csv</code>.</li>
       </ul>
     </div>
     <div class="panel">
-      <h2 data-zh="仍需人工，以及自动化的局限">Stays Human &amp; Where Automation Fails</h2>
+      <h2>Stays Human &amp; Where Automation Fails</h2>
       <ul class="actions">
-        <li data-zh="<strong>仍需人工：</strong>所有 <code>ESCALATE</code> 判定、是否重新上机测序、申办方豁免，以及对外的站点交接沟通。"><strong>Stays human:</strong> Every <code>ESCALATE</code> call, wet-lab re-sequencing repeats, sponsor waivers, and external site handoff.</li>
-        <li data-zh="<strong>局限所在：</strong>上游 LIMS 中 <code>assay_type</code> 标注错误、质控指标看不出的样本调换（需比对或 SNP 指纹确认），以及 SOP-NGS-042 未覆盖的新型光学伪影。"><strong>Where it fails:</strong> Upstream LIMS <code>assay_type</code> mislabeling, QC-invisible sample swaps (requires alignment/SNP fingerprinting), and novel optical artifacts outside SOP-NGS-042.</li>
+        <li><strong>Stays human:</strong> Every <code>ESCALATE</code> call, wet-lab re-sequencing repeats, sponsor waivers, and external site handoff.</li>
+        <li><strong>Where it fails:</strong> Upstream LIMS <code>assay_type</code> mislabeling, QC-invisible sample swaps (requires alignment/SNP fingerprinting), and novel optical artifacts outside SOP-NGS-042.</li>
       </ul>
     </div>
   </section>
 
-  <footer data-zh="公开测序质控示例数据来自 <code>MultiQC/test-data</code>（MIT 许可）。作者 Daniel Siegle · <a href='https://possiblefutures.bio'>Possible Futures, LLC</a>。">
+  <footer>
     Public sequencing QC presets sourced from <code>MultiQC/test-data</code> (MIT License). Built by Daniel Siegle · <a href="https://possiblefutures.bio">Possible Futures, LLC</a>.
   </footer>
 </div>
 
 <script>
-const PRESETS = [
-  {
-    id: "real_run_a",
-    title: "Real Illumina 8-Lane (Clean)",
-    sub: "170919_D00446_0258_BCBDHPANXX · 25 samples",
-    run: {
-      run_id: "170919_D00446_0258_BCBDHPANXX", flowcell: "CBDHPANXX", assay: "wgs",
-      lanes: [
-        { lane: 1, pf: 87.2, undet: 4.1, samples: [
-          { id: "Sample_170919_01", reads: 48120311, r1: 91.8, r2: 89.4, meanQ: 36.1 },
-          { id: "Sample_170919_02", reads: 51094822, r1: 92.1, r2: 90.0, meanQ: 36.3 },
-          { id: "Sample_170919_03", reads: 46881904, r1: 91.4, r2: 88.9, meanQ: 35.9 }
-        ]},
-        { lane: 2, pf: 86.9, undet: 3.8, samples: [
-          { id: "Sample_170919_04", reads: 49210440, r1: 92.4, r2: 90.3, meanQ: 36.4 },
-          { id: "Sample_170919_05", reads: 47553120, r1: 91.7, r2: 89.6, meanQ: 36.0 }
-        ]}
-      ]
-    }
-  },
-  {
-    id: "real_run_b",
-    title: "Real HiSeq X Failing Lane 8",
-    sub: "170303_ST-E00266_0192_BHGYKCALXX · PF 53.9%",
-    run: {
-      run_id: "170303_ST-E00266_0192_BHGYKCALXX", flowcell: "HGYKCALXX", assay: "wgs",
-      lanes: [
-        { lane: 8, pf: 53.93, undet: 10.05, samples: [
-          { id: "Sample_P7357_116", reads: 301359022, r1: 82.9, r2: 61.0, meanQ: 32.1 }
-        ]}
-      ]
-    }
-  },
-  {
-    id: "real_run_c",
-    title: "Real HiSeq X Mixed Lanes (Phasing + Defect)",
-    sub: "HGYKCALXX L1–L4 · R2 drops + lane-wide Q30 dip",
-    run: {
-      run_id: "170303_ST-E00266_0192_BHGYKCALXX", flowcell: "HGYKCALXX", assay: "wgs",
-      lanes: [
-        { lane: 1, pf: 76.54, undet: 7.41, samples: [
-          { id: "Sample_P6406_401", reads: 440251233, r1: 92.3, r2: 78.4, meanQ: 36.42 }
-        ]},
-        { lane: 2, pf: 78.22, undet: 5.92, samples: [
-          { id: "Sample_P6406_402", reads: 457163636, r1: 92.8, r2: 75.4, meanQ: 36.07 }
-        ]},
-        { lane: 4, pf: 82.62, undet: 3.24, samples: [
-          { id: "Sample_P7367_1001", reads: 21617792, r1: 80.1, r2: 76.2, meanQ: 34.60 },
-          { id: "Sample_P7367_1002", reads: 29781455, r1: 79.4, r2: 75.1, meanQ: 34.36 },
-          { id: "Sample_P7367_1003", reads: 42806970, r1: 78.2, r2: 74.5, meanQ: 34.13 }
-        ]}
-      ]
-    }
-  },
-  {
-    id: "edge_panel_gc",
-    title: "Edge Cases: §4.2 Panel vs. §4.3 WGS GC",
-    sub: "Biological exception PASS vs. contamination ESCALATE",
-    run: {
-      run_id: "EDGE_BIOLOGY_DEMO", flowcell: "FC_EDGE01", assay: "wgs",
-      lanes: [
-        { lane: 1, pf: 85.4, undet: 3.1, samples: [
-          { id: "ONCO_PANEL_01", assay: "targeted_panel", reads: 14200000, r1: 92.5, r2: 90.2, meanQ: 36.0, fastqc: { "Sequence Duplication Levels": "fail", "Per sequence GC content": "pass" } },
-          { id: "HUMAN_WGS_CONTAM", assay: "wgs", reads: 41000000, r1: 91.4, r2: 89.2, meanQ: 35.8, fastqc: { "Sequence Duplication Levels": "pass", "Per sequence GC content": "fail" } },
-          { id: "EMPTY_WELL_03", assay: "wgs", reads: 0, r1: 0, r2: 0, meanQ: 0 }
-        ]}
-      ]
+"use strict";
+
+// Checked inline SOP-NGS-042 citation map matching Python rules._cite() on SOPRetriever.default().
+// Verified against Python by tests/test_browser_parity.py.
+const SOP_CITES = {
+  RUN_PARSE_ERROR: ["SOP-NGS-042 §6.1", "SOP-NGS-042 §7.1"],
+  LANE_PF_UNAVAILABLE: ["SOP-NGS-042 §3.1", "SOP-NGS-042 §6.1"],
+  LANE_PF_FAIL: ["SOP-NGS-042 §3.1", "SOP-NGS-042 §7.1"],
+  LANE_PF_WARN: ["SOP-NGS-042 §3.1", "SOP-NGS-042 §5.1"],
+  LANE_UNDETERMINED_HIGH: ["SOP-NGS-042 §3.3", "SOP-NGS-042 §7.1"],
+  LANE_UNDETERMINED_WARN: ["SOP-NGS-042 §3.3", "SOP-NGS-042 §3.1"],
+  SAMPLE_CORRUPT_OR_TRUNCATED: ["SOP-NGS-042 §6.1", "SOP-NGS-042 §3.4"],
+  SAMPLE_ZERO_READS: ["SOP-NGS-042 §3.4", "SOP-NGS-042 §7.1"],
+  SAMPLE_SEVERE_DROPOUT: ["SOP-NGS-042 §3.4", "SOP-NGS-042 §3.3"],
+  SAMPLE_POOL_IMBALANCE: ["SOP-NGS-042 §3.4", "SOP-NGS-042 §5.1"],
+  SAMPLE_Q30_FAIL: ["SOP-NGS-042 §3.2", "SOP-NGS-042 §7.1"],
+  SAMPLE_Q30_WARN: ["SOP-NGS-042 §3.2", "SOP-NGS-042 §7.1"],
+  READ2_PHASING_DROP: ["SOP-NGS-042 §3.2", "SOP-NGS-042 §3.1"],
+  FASTQC_PBQ_TAIL_WARN: ["SOP-NGS-042 §4.1", "SOP-NGS-042 §4.2"],
+  FASTQC_PBQ_FAIL: ["SOP-NGS-042 §4.2", "SOP-NGS-042 §4.1"],
+  FASTQC_ADAPTER_DIMER_FAIL: ["SOP-NGS-042 §4.1", "SOP-NGS-042 §4.2"],
+  FASTQC_ADAPTER_BLOCKS_CONDITIONAL_RELEASE: ["SOP-NGS-042 §3.2", "SOP-NGS-042 §4.1"],
+  FASTQC_ADAPTER_WARN: ["SOP-NGS-042 §4.1", "SOP-NGS-042 §4.3"],
+  ASSAY_DUPLICATION_EXEMPT: ["SOP-NGS-042 §4.2", "SOP-NGS-042 §4.3"],
+  WGS_DUPLICATION_ESCALATE: ["SOP-NGS-042 §4.2", "SOP-NGS-042 §4.3"],
+  GC_CONTAMINATION_ESCALATE: ["SOP-NGS-042 §4.3", "SOP-NGS-042 §4.2"],
+  LANE_PF_Q30_ESCALATE: ["SOP-NGS-042 §3.1", "SOP-NGS-042 §4.1"],
+  LANE_WIDE_DEFECT: ["SOP-NGS-042 §5.1", "SOP-NGS-042 §7.1"],
+  INHERITED_LANE_PF_FAIL: ["SOP-NGS-042 §3.1", "SOP-NGS-042 §7.1"],
+  INHERITED_LANE_UNDETERMINED: ["SOP-NGS-042 §3.3", "SOP-NGS-042 §3.1"],
+  LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE: ["SOP-NGS-042 §5.1", "SOP-NGS-042 §3.1"],
+  INHERITED_RUN_PARSE_ERROR: ["SOP-NGS-042 §6.1", "SOP-NGS-042 §4.2"],
+  PASS_FALLBACK: ["SOP-NGS-042 §6.1"]
+};
+
+const ASSAY_DUPLICATION_EXEMPT = new Set(["targeted_panel", "amplicon", "rna_seq"]);
+const GC_CHECK_ASSAYS = new Set(["wgs", "wes"]);
+const SEVERITY_RANK = { PASS: 0, WARN: 1, FAIL: 2, ESCALATE: 3 };
+const VALID_ASSAYS = new Set(["wgs", "wes", "targeted_panel", "amplicon", "rna_seq", "unknown"]);
+
+const _f64Buf = new ArrayBuffer(8);
+const _f64View = new DataView(_f64Buf);
+
+// Exact IEEE-754 binary64 round-half-to-even matching CPython round(x, n) and f"{x:.{n}f}".
+function exactRoundDecimalStr(x, ndigits) {
+  if (!Number.isFinite(x)) return String(x);
+  _f64View.setFloat64(0, x, false);
+  const bits = _f64View.getBigUint64(0, false);
+  const sign = (bits >> 63n) === 1n;
+  const expBits = Number((bits >> 52n) & 0x7ffn);
+  const frac = bits & ((1n << 52n) - 1n);
+  if (expBits === 0 && frac === 0n) {
+    const zeros = ndigits > 0 ? "." + "0".repeat(ndigits) : "";
+    return (sign ? "-" : "") + "0" + zeros;
+  }
+  const mant = expBits === 0 ? frac : ((1n << 52n) | frac);
+  const exp2 = expBits === 0 ? -1074 : (expBits - 1023 - 52);
+  const scale10 = 10n ** BigInt(ndigits);
+  let q;
+  if (exp2 >= 0) {
+    q = (mant * scale10) << BigInt(exp2);
+  } else {
+    const k = BigInt(-exp2);
+    const num = mant * scale10;
+    const den = 1n << k;
+    q = num / den;
+    const rem = num % den;
+    const half = 1n << (k - 1n);
+    if (rem > half || (rem === half && (q & 1n) === 1n)) {
+      q += 1n;
     }
   }
-];
+  let s = q.toString();
+  if (ndigits > 0) {
+    if (s.length <= ndigits) s = "0".repeat(ndigits - s.length + 1) + s;
+    s = s.slice(0, -ndigits) + "." + s.slice(-ndigits);
+  }
+  return (sign ? "-" : "") + s;
+}
 
-let lastResult = null;
-let lang = "en";
-// Decision codes stay English (they are the manifest values); Chinese is a gloss beside them.
-const ZH_DECISION = { PASS: "通过", WARN: "警告", FAIL: "不合格", ESCALATE: "人工复核" };
-const t = (en, zh) => lang === "zh" ? zh : en;
-const badge = (d, style = "") => `<span class="badge ${d}" style="${style}">${d}${t("", " · " + ZH_DECISION[d])}</span>`;
+function pyRound(x, ndigits = 2) {
+  if (!Number.isFinite(x)) return x;
+  const out = Number(exactRoundDecimalStr(x, ndigits));
+  return Object.is(out, -0) ? 0 : out;
+}
+
+function fmtFixed(x, ndigits) {
+  return exactRoundDecimalStr(x, ndigits);
+}
+
+function pyFloatStr(x) {
+  if (x === null || x === undefined) return "N/A";
+  return Number.isInteger(x) ? x.toFixed(1) : String(x);
+}
+
+function fmtInt(n) {
+  return String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+function escHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 function median(arr) {
   if (!arr.length) return null;
@@ -252,253 +291,1318 @@ function median(arr) {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-function triageRun(run) {
-  const t0 = performance.now();
-  const rank = { PASS: 0, WARN: 1, FAIL: 2, ESCALATE: 3 };
-  const laneResults = [];
-  const sampleResults = [];
-  const humanActions = [];
+function worstDecision(decisions) {
+  if (!decisions.length) return "PASS";
+  let best = decisions[0];
+  for (let i = 1; i < decisions.length; i++) {
+    if (SEVERITY_RANK[decisions[i]] > SEVERITY_RANK[best]) best = decisions[i];
+  }
+  return best;
+}
 
-  for (const lane of run.lanes) {
-    const lReasons = [], lCites = new Set();
-    let lDec = "PASS", lanePfFail = false, laneUndetHigh = false;
-    if (lane.pf !== null && lane.pf !== undefined) {
-      if (lane.pf < 65) { lDec = "FAIL"; lanePfFail = true; lReasons.push(`Lane ${lane.lane} %PF=${lane.pf.toFixed(1)}% (<65%).`); lCites.add("SOP-NGS-042 §3.1"); }
-      else if (lane.pf < 75) { lDec = "WARN"; lReasons.push(`Lane ${lane.lane} %PF=${lane.pf.toFixed(1)}% (65–74.9%).`); lCites.add("SOP-NGS-042 §3.1"); }
+function isPlainObject(val) {
+  return Boolean(val) && typeof val === "object" && !Array.isArray(val);
+}
+
+function isBadNumber(val) {
+  if (val === null || val === undefined || typeof val === "boolean") return true;
+  if (typeof val === "number") return !Number.isFinite(val) || val < 0;
+  return true;
+}
+
+function parseIntOrError(val, field, errors) {
+  if (typeof val !== "number" || !Number.isSafeInteger(val) || val < 0) {
+    errors.push(`Invalid or non-integer count for ${field}: ${JSON.stringify(val)}`);
+    return 0;
+  }
+  return val;
+}
+
+function parsePositiveIntOrError(val, field, errors) {
+  if (typeof val !== "number" || !Number.isSafeInteger(val) || val < 1) {
+    errors.push(`Invalid identifier for ${field}: ${JSON.stringify(val)}`);
+    return 0;
+  }
+  return val;
+}
+
+// Helper for RunQC-shaped preset excerpts where only R1/R2 %Q30 and mean Q are supplied.
+// Assumes equal read yields (1,000,000 bases per read) so yield-weighted metrics preserve exact displayed values.
+const PRESET_READ_YIELD = 1000000;
+function presetSample(lane, sampleId, assayType, reads, r1Pct, r2Pct, meanQ, fastqcMods = null) {
+  const readMetrics = reads > 0 ? [
+    { read_number: 1, yield_bases: PRESET_READ_YIELD, yield_q30: Math.round(r1Pct * 10000), quality_score_sum: meanQ * PRESET_READ_YIELD, trimmed_bases: 0 },
+    { read_number: 2, yield_bases: PRESET_READ_YIELD, yield_q30: Math.round(r2Pct * 10000), quality_score_sum: meanQ * PRESET_READ_YIELD, trimmed_bases: 0 }
+  ] : [];
+  const fastqc = fastqcMods ? {
+    filename: `${sampleId}_fastqc_data.txt`,
+    sample_id: sampleId,
+    total_sequences: reads,
+    percent_gc: null,
+    sequence_length: null,
+    module_statuses: fastqcMods,
+    parse_errors: []
+  } : null;
+  return {
+    sample_id: sampleId,
+    sample_name: sampleId,
+    lane,
+    assay_type: assayType,
+    number_reads: reads,
+    yield_bases: reads > 0 ? PRESET_READ_YIELD * 2 : 0,
+    read_metrics: readMetrics,
+    fastqc,
+    parse_errors: []
+  };
+}
+
+function presetLane(laneNumber, pfPct, undetPct, samples) {
+  const sampleReads = samples.reduce((acc, s) => acc + s.number_reads, 0);
+  const rawClusters = 10000;
+  const pfClusters = Math.round(pfPct * 100);
+  const undetReads = sampleReads > 0 ? Math.round((sampleReads * undetPct) / (100 - undetPct)) : 0;
+  return {
+    lane_number: laneNumber,
+    total_clusters_raw: rawClusters,
+    total_clusters_pf: pfClusters,
+    yield_bases: samples.reduce((acc, s) => acc + s.yield_bases, 0),
+    undetermined_reads: undetReads,
+    top_unknown_barcodes: {},
+    samples
+  };
+}
+
+const PRESETS = [
+  {
+    id: "real_run_a",
+    title: "Real Illumina 8-Lane (Clean)",
+    sub: "170919_D00446_0258_BCBDHPANXX · 5 samples shown",
+    run: {
+      instrument: null, source_format: null, site: "satellite_lab",
+      run_id: "170919_D00446_0258_BCBDHPANXX", flowcell: "CBDHPANXX", default_assay_type: "wgs",
+      parse_errors: [], source_files: [],
+      lanes: [
+        presetLane(1, 87.2, 4.1, [
+          presetSample(1, "Sample_170919_01", "wgs", 48120311, 91.8, 89.4, 36.1),
+          presetSample(1, "Sample_170919_02", "wgs", 51094822, 92.1, 90.0, 36.3),
+          presetSample(1, "Sample_170919_03", "wgs", 46881904, 91.4, 88.9, 35.9)
+        ]),
+        presetLane(2, 86.9, 3.8, [
+          presetSample(2, "Sample_170919_04", "wgs", 49210440, 92.4, 90.3, 36.4),
+          presetSample(2, "Sample_170919_05", "wgs", 47553120, 91.7, 89.6, 36.0)
+        ])
+      ]
     }
-    if (lane.undet !== null && lane.undet !== undefined) {
-      if (lane.undet > 20) { lDec = "ESCALATE"; laneUndetHigh = true; lReasons.push(`Undetermined reads ${lane.undet.toFixed(1)}% (>20%).`); lCites.add("SOP-NGS-042 §3.3"); }
-      else if (lane.undet > 10) { if (rank[lDec] < 1) lDec = "WARN"; lReasons.push(`Undetermined reads ${lane.undet.toFixed(1)}% (10.1–20%).`); lCites.add("SOP-NGS-042 §3.3"); }
+  },
+  {
+    id: "real_run_b",
+    title: "Real HiSeq X Failing Lane 8",
+    sub: "170303_ST-E00266_0192_BHGYKCALXX · PF 53.9%",
+    run: {
+      instrument: null, source_format: null, site: "satellite_lab",
+      run_id: "170303_ST-E00266_0192_BHGYKCALXX", flowcell: "HGYKCALXX", default_assay_type: "wgs",
+      parse_errors: [], source_files: [],
+      lanes: [
+        presetLane(8, 53.93, 10.05, [
+          presetSample(8, "Sample_P7357_116", "wgs", 301359022, 82.9, 61.0, 32.1)
+        ])
+      ]
     }
+  },
+  {
+    id: "real_run_c",
+    title: "Real HiSeq X Mixed Lanes (Phasing + Defect)",
+    sub: "HGYKCALXX L1, L2 and L4 · R2 drops + lane-wide Q30 dip",
+    run: {
+      instrument: null, source_format: null, site: "satellite_lab",
+      run_id: "170303_ST-E00266_0192_BHGYKCALXX", flowcell: "HGYKCALXX", default_assay_type: "wgs",
+      parse_errors: [], source_files: [],
+      lanes: [
+        presetLane(1, 76.54, 7.41, [
+          presetSample(1, "Sample_P6406_401", "wgs", 440251233, 92.3, 78.4, 36.42)
+        ]),
+        presetLane(2, 78.22, 5.92, [
+          presetSample(2, "Sample_P6406_402", "wgs", 457163636, 92.8, 75.4, 36.07)
+        ]),
+        presetLane(4, 82.62, 3.24, [
+          presetSample(4, "Sample_P7367_1001", "wgs", 21617792, 80.1, 76.2, 34.60),
+          presetSample(4, "Sample_P7367_1002", "wgs", 29781455, 79.4, 75.1, 34.36),
+          presetSample(4, "Sample_P7367_1003", "wgs", 42806970, 78.2, 74.5, 34.13)
+        ])
+      ]
+    }
+  },
+  {
+    id: "edge_panel_gc",
+    title: "Edge Cases: §4.2 Panel vs. §4.3 WGS GC",
+    sub: "Biological exception PASS vs. contamination ESCALATE",
+    run: {
+      instrument: null, source_format: null, site: "satellite_lab",
+      run_id: "EDGE_BIOLOGY_DEMO", flowcell: "FC_EDGE01", default_assay_type: "wgs",
+      parse_errors: [], source_files: [],
+      lanes: [
+        presetLane(1, 85.4, 3.1, [
+          presetSample(1, "ONCO_PANEL_01", "targeted_panel", 14200000, 92.5, 90.2, 36.0, {
+            "Sequence Duplication Levels": "fail",
+            "Per sequence GC content": "pass"
+          }),
+          presetSample(1, "HUMAN_WGS_CONTAM", "wgs", 41000000, 91.4, 89.2, 35.8, {
+            "Sequence Duplication Levels": "pass",
+            "Per sequence GC content": "fail"
+          }),
+          presetSample(1, "EMPTY_WELL_03", "wgs", 0, 0, 0, 0)
+        ])
+      ]
+    }
+  }
+];
 
-    const nz = lane.samples.filter(s => s.reads > 0).map(s => s.reads);
-    const med = lane.samples.length >= 3 ? median(nz) : null;
-    let badQ30 = 0;
+function lanePctPf(lane) {
+  if (!lane.total_clusters_raw || lane.total_clusters_raw <= 0) return null;
+  return pyRound((lane.total_clusters_pf / lane.total_clusters_raw) * 100.0, 2);
+}
 
-    const prelim = lane.samples.map(s => {
-      const assay = s.assay || run.assay || "wgs";
-      const q30 = (s.r1 !== undefined && s.r2 !== undefined) ? (s.r1 + s.r2) / 2 : (s.q30 ?? null);
-      const minR = (s.r1 !== undefined && s.r2 !== undefined) ? Math.min(s.r1, s.r2) : q30;
-      const reasons = [], notes = [], cites = new Set();
-      let hardFail = false, escalate = false, warn = false;
+function laneUndeterminedPct(lane) {
+  const sampleSum = (lane.samples || []).reduce((acc, s) => acc + (s.number_reads || 0), 0);
+  const total = sampleSum + (lane.undetermined_reads || 0);
+  if (total <= 0) return null;
+  return pyRound(((lane.undetermined_reads || 0) / total) * 100.0, 2);
+}
 
-      if (s.parseError) { escalate = true; reasons.push(s.parseError); cites.add("SOP-NGS-042 §6.1"); }
-      if (s.reads === 0 && !s.parseError) { hardFail = true; reasons.push("0 reads (empty/dropped library)."); cites.add("SOP-NGS-042 §3.4"); }
-      else if (med && s.reads / med < 0.25) { hardFail = true; reasons.push(`Severe dropout (${(s.reads/med*100).toFixed(1)}% of lane median).`); cites.add("SOP-NGS-042 §3.4"); }
-      else if (med && s.reads / med < 0.50) { warn = true; reasons.push(`Pool imbalance (${(s.reads/med*100).toFixed(1)}% of lane median).`); cites.add("SOP-NGS-042 §3.4"); }
+function readQ30Pct(rm) {
+  if (!rm.yield_bases || rm.yield_bases <= 0) return 0.0;
+  return pyRound((rm.yield_q30 / rm.yield_bases) * 100.0, 2);
+}
 
-      if (q30 !== null && s.reads > 0) {
-        if (q30 < 75 || (minR !== null && minR < 70)) { badQ30++; hardFail = true; reasons.push(`%Q30=${q30.toFixed(1)}% (min read ${minR.toFixed(1)}% below floor).`); cites.add("SOP-NGS-042 §3.2"); }
-        else if (q30 < 85 || (minR !== null && minR < 80)) { badQ30++; warn = true; reasons.push(`%Q30=${q30.toFixed(1)}% (75–84.9% warning band).`); cites.add("SOP-NGS-042 §3.2"); }
-        if (s.r1 !== undefined && s.r2 !== undefined && (s.r1 - s.r2) > 10) {
-          badQ30++; escalate = true; reasons.push(`Read 2 phasing drop: R1 ${s.r1.toFixed(1)}% → R2 ${s.r2.toFixed(1)}% (−${(s.r1-s.r2).toFixed(1)} pts).`); cites.add("SOP-NGS-042 §3.2");
+function sampleQ30Pct(sample) {
+  const rms = sample.read_metrics || [];
+  if (!rms.length) return null;
+  const totalY = rms.reduce((acc, r) => acc + (r.yield_bases || 0), 0);
+  const totalQ30 = rms.reduce((acc, r) => acc + (r.yield_q30 || 0), 0);
+  if (totalY <= 0) return 0.0;
+  return pyRound((totalQ30 / totalY) * 100.0, 2);
+}
+
+function sampleMeanQ(sample) {
+  const rms = sample.read_metrics || [];
+  if (!rms.length) return null;
+  const totalY = rms.reduce((acc, r) => acc + (r.yield_bases || 0), 0);
+  const totalQ = rms.reduce((acc, r) => acc + (r.quality_score_sum || 0), 0);
+  if (totalY <= 0) return 0.0;
+  return pyRound(totalQ / totalY, 2);
+}
+
+function parseStatsJsonText(text, sourceName = "Stats.json", defaultAssay = "wgs") {
+  const assay = VALID_ASSAYS.has(defaultAssay) ? defaultAssay : "wgs";
+  const runErrors = [];
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch (exc) {
+    return {
+      instrument: null, source_format: null, site: "satellite_lab",
+      run_id: sourceName, flowcell: "UNKNOWN", default_assay_type: assay,
+      lanes: [], parse_errors: [`Failed to parse Stats.json (${sourceName}): ${exc.message}`], source_files: [sourceName]
+    };
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {
+      instrument: null, source_format: null, site: "satellite_lab",
+      run_id: sourceName, flowcell: "UNKNOWN", default_assay_type: assay,
+      lanes: [], parse_errors: [`Stats.json (${sourceName}) must be a JSON object.`], source_files: [sourceName]
+    };
+  }
+
+  if (raw.RunId !== undefined && raw.RunId !== null && typeof raw.RunId !== "string") {
+    runErrors.push(`Invalid RunId: ${JSON.stringify(raw.RunId)}`);
+  }
+  if (raw.Flowcell !== undefined && raw.Flowcell !== null && typeof raw.Flowcell !== "string") {
+    runErrors.push(`Invalid Flowcell: ${JSON.stringify(raw.Flowcell)}`);
+  }
+  const runId = typeof raw.RunId === "string" && raw.RunId.length ? raw.RunId : sourceName;
+  const flowcell = typeof raw.Flowcell === "string" && raw.Flowcell.length ? raw.Flowcell : "UNKNOWN";
+
+  const unknownByLane = new Map();
+  if (raw.UnknownBarcodes !== undefined) {
+    if (!Array.isArray(raw.UnknownBarcodes)) {
+      runErrors.push("UnknownBarcodes must be an array.");
+    } else {
+      for (let idx = 0; idx < raw.UnknownBarcodes.length; idx++) {
+        const entry = raw.UnknownBarcodes[idx];
+        if (!isPlainObject(entry)) {
+          runErrors.push(`Invalid UnknownBarcodes entry at index ${idx}.`);
+          continue;
+        }
+        const bcLane = parsePositiveIntOrError(entry.Lane, `UnknownBarcodes[${idx}].Lane`, runErrors);
+        if (!isPlainObject(entry.Barcodes)) {
+          runErrors.push(`Invalid UnknownBarcodes[${idx}].Barcodes object.`);
+          continue;
+        }
+        const validPairs = [];
+        for (const [bc, cnt] of Object.entries(entry.Barcodes)) {
+          const parsedCnt = parseIntOrError(cnt, `UnknownBarcodes[${idx}].Barcodes[${bc}]`, runErrors);
+          validPairs.push([bc, parsedCnt]);
+        }
+        if (bcLane > 0) {
+          validPairs.sort((a, b) => b[1] - a[1]);
+          unknownByLane.set(bcLane, Object.fromEntries(validPairs.slice(0, 5)));
         }
       }
-      if (s.fastqc) {
-        if (s.fastqc["Sequence Duplication Levels"] === "fail") {
-          if (["targeted_panel", "amplicon", "rna_seq"].includes(assay)) {
-            notes.push(`Expected duplication flag exempted for ${assay}.`); cites.add("SOP-NGS-042 §4.2");
-          } else {
-            escalate = true; reasons.push(`FastQC duplication fail on ${assay} (check PCR over-amplification).`); cites.add("SOP-NGS-042 §4.2");
+    }
+  }
+
+  const lanes = [];
+  if (!Array.isArray(raw.ConversionResults) || !raw.ConversionResults.length) {
+    runErrors.push("Stats.json contains no ConversionResults lanes.");
+  } else {
+    const seenLanes = new Set();
+    for (let convIdx = 0; convIdx < raw.ConversionResults.length; convIdx++) {
+      const conv = raw.ConversionResults[convIdx];
+      if (!isPlainObject(conv)) {
+        runErrors.push(`Invalid ConversionResults entry at index ${convIdx}.`);
+        continue;
+      }
+      const laneErrors = [];
+      const laneNum = parsePositiveIntOrError(
+        conv.LaneNumber,
+        `ConversionResults[${convIdx}].LaneNumber`,
+        laneErrors
+      );
+      const laneLabel = laneNum > 0 ? String(laneNum) : `index ${convIdx}`;
+      if (laneNum > 0) {
+        if (seenLanes.has(laneNum)) {
+          laneErrors.push(`Duplicate LaneNumber ${laneNum} in ConversionResults.`);
+        } else {
+          seenLanes.add(laneNum);
+        }
+      }
+      const rawClusters = parseIntOrError(conv.TotalClustersRaw, `lane ${laneLabel} TotalClustersRaw`, laneErrors);
+      const pfClusters = parseIntOrError(conv.TotalClustersPF, `lane ${laneLabel} TotalClustersPF`, laneErrors);
+      if (pfClusters > rawClusters) {
+        laneErrors.push(`Impossible TotalClustersPF (${pfClusters}) > TotalClustersRaw (${rawClusters}) for lane ${laneLabel}.`);
+      }
+      const laneYield = parseIntOrError(conv.Yield === undefined ? 0 : conv.Yield, `lane ${laneLabel} Yield`, laneErrors);
+      let undeterminedReads = 0;
+      if (conv.Undetermined !== undefined && conv.Undetermined !== null) {
+        if (!isPlainObject(conv.Undetermined)) {
+          laneErrors.push(`Invalid Undetermined object for lane ${laneLabel}.`);
+        } else if (conv.Undetermined.NumberReads !== undefined && conv.Undetermined.NumberReads !== null) {
+          undeterminedReads = parseIntOrError(
+            conv.Undetermined.NumberReads,
+            `lane ${laneLabel} Undetermined.NumberReads`,
+            laneErrors
+          );
+        }
+      }
+
+      const samples = [];
+      if (!Array.isArray(conv.DemuxResults) || !conv.DemuxResults.length) {
+        laneErrors.push(`Lane ${laneLabel} contains no DemuxResults sample entries.`);
+      } else {
+        const seenSamples = new Set();
+        for (let dIdx = 0; dIdx < conv.DemuxResults.length; dIdx++) {
+          const demux = conv.DemuxResults[dIdx];
+          if (!isPlainObject(demux)) {
+            laneErrors.push(`Invalid DemuxResults entry at index ${dIdx} in lane ${laneLabel}.`);
+            continue;
           }
-        }
-        if (s.fastqc["Per sequence GC content"] === "fail" && ["wgs", "wes"].includes(assay)) {
-          escalate = true; reasons.push(`FastQC GC content fail on ${assay} (escalate for contamination review).`); cites.add("SOP-NGS-042 §4.3");
-        }
-        if (s.fastqc["Per base sequence quality"] === "fail") {
-          hardFail = true; reasons.push("FastQC Per base sequence quality fail."); cites.add("SOP-NGS-042 §4.1");
+          const sErrors = [];
+          if (demux.SampleId !== undefined && demux.SampleId !== null && (typeof demux.SampleId !== "string" || !demux.SampleId.trim())) {
+            sErrors.push(`Invalid SampleId at lane ${laneLabel} index ${dIdx}: ${JSON.stringify(demux.SampleId)}`);
+          }
+          if (demux.SampleName !== undefined && demux.SampleName !== null && (typeof demux.SampleName !== "string" || !demux.SampleName.trim())) {
+            sErrors.push(`Invalid SampleName at lane ${laneLabel} index ${dIdx}: ${JSON.stringify(demux.SampleName)}`);
+          }
+          const validId = typeof demux.SampleId === "string" && demux.SampleId.trim() ? demux.SampleId : null;
+          const validName = typeof demux.SampleName === "string" && demux.SampleName.trim() ? demux.SampleName : null;
+          if (!validId && !validName) {
+            sErrors.push(`Missing SampleId/SampleName at lane ${laneLabel} index ${dIdx}.`);
+          }
+          const sampleId = validId || validName || "UNKNOWN";
+          const sampleName = validName || sampleId;
+          if (validId || validName) {
+            if (seenSamples.has(sampleId)) {
+              sErrors.push(`Duplicate SampleId ${sampleId} in lane ${laneLabel}.`);
+            } else {
+              seenSamples.add(sampleId);
+            }
+          }
+          const numReads = parseIntOrError(demux.NumberReads, `${sampleId} NumberReads`, sErrors);
+          const sYield = parseIntOrError(demux.Yield, `${sampleId} Yield`, sErrors);
+
+          const readMetrics = [];
+          const seenReadNums = new Set();
+          if (demux.ReadMetrics !== undefined) {
+            if (!Array.isArray(demux.ReadMetrics)) {
+              sErrors.push(`ReadMetrics must be an array for ${sampleId}.`);
+            } else {
+              for (let rmIdx = 0; rmIdx < demux.ReadMetrics.length; rmIdx++) {
+                const rm = demux.ReadMetrics[rmIdx];
+                if (!isPlainObject(rm)) {
+                  sErrors.push(`Invalid ReadMetrics entry at index ${rmIdx} for ${sampleId}.`);
+                  continue;
+                }
+                const rNum = rm.ReadNumber === undefined
+                  ? readMetrics.length + 1
+                  : parsePositiveIntOrError(rm.ReadNumber, `${sampleId} ReadMetrics[${rmIdx}].ReadNumber`, sErrors);
+                const rLabel = rNum > 0 ? `R${rNum}` : `ReadMetrics[${rmIdx}]`;
+                if (rNum > 0) {
+                  if (seenReadNums.has(rNum)) {
+                    sErrors.push(`Duplicate ReadNumber ${rNum} for ${sampleId}.`);
+                  } else {
+                    seenReadNums.add(rNum);
+                  }
+                }
+                const ry = parseIntOrError(rm.Yield, `${sampleId} ${rLabel} Yield`, sErrors);
+                const rq30 = parseIntOrError(rm.YieldQ30, `${sampleId} ${rLabel} YieldQ30`, sErrors);
+                const qsumRaw = rm.QualityScoreSum === undefined ? 0.0 : rm.QualityScoreSum;
+                let qsum = 0.0;
+                if (isBadNumber(qsumRaw)) {
+                  sErrors.push(`Invalid QualityScoreSum for ${sampleId} ${rLabel}: ${JSON.stringify(qsumRaw)}`);
+                } else {
+                  qsum = Number(qsumRaw);
+                }
+                if (rq30 > ry) {
+                  sErrors.push(`Impossible YieldQ30 (${rq30}) > Yield (${ry}) for ${sampleId} ${rLabel}`);
+                }
+                const trimmedRaw = rm.TrimmedBases === undefined || rm.TrimmedBases === null ? 0 : rm.TrimmedBases;
+                const trimmed = parseIntOrError(trimmedRaw, `${sampleId} ${rLabel} TrimmedBases`, sErrors);
+                readMetrics.push({
+                  read_number: rNum,
+                  yield_bases: ry,
+                  yield_q30: rq30,
+                  quality_score_sum: qsum,
+                  trimmed_bases: trimmed
+                });
+              }
+            }
+          }
+          if (numReads > 0) {
+            if (!readMetrics.length) {
+              sErrors.push(`Missing or empty ReadMetrics for positive-read sample ${sampleId} (${numReads} reads).`);
+            } else if (readMetrics.reduce((acc, r) => acc + r.yield_bases, 0) <= 0) {
+              sErrors.push(`ReadMetrics for positive-read sample ${sampleId} contain no positive base yield.`);
+            }
+          }
+
+          samples.push({
+            sample_id: sampleId,
+            sample_name: sampleName,
+            lane: laneNum,
+            assay_type: assay,
+            number_reads: numReads,
+            yield_bases: sYield,
+            read_metrics: readMetrics,
+            fastqc: null,
+            parse_errors: sErrors
+          });
         }
       }
-      return { s, assay, q30, reasons, notes, cites, hardFail, escalate, warn };
-    });
 
-    const laneDefect = lane.samples.length >= 2 && (badQ30 / lane.samples.length) >= 0.5;
-    if (laneDefect) {
-      lDec = "ESCALATE";
-      lReasons.push(`Lane-wide defect suspected: ${badQ30}/${lane.samples.length} samples degraded on base quality.`);
-      lCites.add("SOP-NGS-042 §5.1");
-      humanActions.push(`Review defective Lane ${lane.lane} (${badQ30}/${lane.samples.length} samples degraded) [SOP-NGS-042 §5.1].`);
-    }
-    laneResults.push({ lane: lane.lane, pf: lane.pf, undet: lane.undet, defect: laneDefect, dec: lDec, reasons: lReasons, cites: [...lCites] });
+      if (rawClusters === 0 && samples.some(s => s.number_reads > 0)) {
+        laneErrors.push(`Lane ${laneLabel} has positive sample reads but TotalClustersRaw is 0.`);
+      }
+      if (laneErrors.length) runErrors.push(...laneErrors);
 
-    for (const p of prelim) {
-      if (lanePfFail) { p.hardFail = true; p.reasons.push(`Quarantined with Lane ${lane.lane} (%PF fail).`); p.cites.add("SOP-NGS-042 §3.1"); }
-      if (laneUndetHigh) { p.escalate = true; p.reasons.push(`Escalated with Lane ${lane.lane} (>20% undetermined).`); p.cites.add("SOP-NGS-042 §3.3"); }
-      if (laneDefect && p.warn) { p.escalate = true; p.reasons.push(`Marginal WARN sample held due to Lane ${lane.lane} defect.`); p.cites.add("SOP-NGS-042 §5.1"); }
-
-      let dec = "PASS";
-      if (p.s.parseError) dec = "ESCALATE";
-      else if (p.hardFail) dec = "FAIL";
-      else if (p.escalate) dec = "ESCALATE";
-      else if (p.warn) dec = "WARN";
-
-      const release = dec === "PASS" || (dec === "WARN" && !laneDefect);
-      if (p.cites.size === 0 && dec === "PASS") p.cites.add("SOP-NGS-042 §6.1");
-      if (dec === "ESCALATE") humanActions.push(`Sign off on ${p.s.id} (Lane ${lane.lane}): ${p.reasons[0]} [${[...p.cites].join(", ")}].`);
-      else if (dec === "FAIL") humanActions.push(`Confirm wet-lab repeat for quarantined ${p.s.id} (Lane ${lane.lane}) [SOP-NGS-042 §7.1].`);
-
-      sampleResults.push({
-        run_id: run.run_id, flowcell: run.flowcell, lane: lane.lane, sample_id: p.s.id, assay: p.assay,
-        reads: p.s.reads, q30: p.q30, dec, release, reasons: p.reasons, notes: p.notes, cites: [...p.cites]
+      lanes.push({
+        lane_number: laneNum,
+        total_clusters_raw: rawClusters,
+        total_clusters_pf: pfClusters,
+        yield_bases: laneYield,
+        undetermined_reads: undeterminedReads,
+        top_unknown_barcodes: unknownByLane.get(laneNum) || {},
+        samples
       });
     }
   }
 
-  const allDecs = [...laneResults.map(l => l.dec), ...sampleResults.map(s => s.dec)];
-  const overall = allDecs.reduce((a, b) => rank[b] > rank[a] ? b : a, "PASS");
-  const elapsed = Math.max(0.05, performance.now() - t0);
-  return { run_id: run.run_id, flowcell: run.flowcell, overall, laneResults, sampleResults, humanActions, elapsed };
+  return {
+    instrument: null, source_format: null, site: "satellite_lab",
+    run_id: runId, flowcell, default_assay_type: assay,
+    lanes, parse_errors: runErrors, source_files: [sourceName]
+  };
 }
 
-function render(res) {
-  lastResult = res;
-  const released = res.sampleResults.filter(s => s.release).length;
-  const total = res.sampleResults.length;
-  const esc = res.sampleResults.filter(s => s.dec === "ESCALATE").length;
-  document.getElementById("live-latency").textContent = `${res.elapsed.toFixed(2)} ms`;
-  document.getElementById("live-latency-sub").textContent = t(
-    `in-browser eval · ${total} samples · $0.00/1k`,
-    `浏览器本地运行 · ${total} 个样本 · 每千次运行 $0.00`
-  );
-  document.getElementById("run-meta").textContent = t(`Run ${res.run_id} · Flowcell ${res.flowcell}`, `测序批次 ${res.run_id} · 流动槽 ${res.flowcell}`);
-  document.getElementById("run-headline").textContent = t(`${released}/${total} samples cleared for transfer · ${total - released} quarantined (${esc} escalated)`, `${released}/${total} 个样本可传输 · ${total - released} 个隔离（其中 ${esc} 个需人工复核）`);
-  document.getElementById("run-summary").textContent = res.overall === "PASS"
-    ? t("All lanes and samples meet SOP-NGS-042 acceptance criteria. Transfer manifest is ready.", "所有泳道和样本均符合 SOP-NGS-042 的接收标准，传输清单已就绪。")
-    : t("Quarantined samples have been stripped from transfer_manifest.csv and routed to quarantine_manifest.csv with SOP citations.", "被隔离的样本已从 transfer_manifest.csv 中剔除，并连同 SOP 引用写入 quarantine_manifest.csv。");
-  document.getElementById("overall-badge").innerHTML = badge(res.overall, "font-size:0.95rem;padding:0.35rem 0.85rem;");
+function parseFastqcText(text, sourceName = "fastqc_data.txt", defaultAssay = "wgs", runId = null) {
+  const assay = VALID_ASSAYS.has(defaultAssay) ? defaultAssay : "wgs";
+  const errors = [];
+  const moduleStatuses = {};
+  let filename = sourceName;
+  let totalSequences = null;
+  let percentGc = null;
+  let sequenceLength = null;
 
-  const hp = document.getElementById("human-panel");
-  const ha = document.getElementById("human-actions");
-  if (res.humanActions.length) {
-    hp.style.display = "block";
-    ha.innerHTML = res.humanActions.slice(0, 8).map(x => `<li>${x}</li>`).join("");
+  const lines = text.split(/\r?\n/);
+  if (!lines.length || !lines[0].startsWith("##FastQC")) {
+    errors.push(`Missing ##FastQC header in ${sourceName} (possible truncated or corrupted file)`);
+  }
+
+  let inBasicStats = false;
+  let openModules = 0;
+  let unbalancedModules = false;
+  for (const line of lines) {
+    if (line.startsWith(">>END_MODULE")) {
+      if (line.trim() !== ">>END_MODULE") {
+        errors.push(`Malformed FastQC module terminator: ${JSON.stringify(line)}`);
+      }
+      inBasicStats = false;
+      openModules -= 1;
+      if (openModules < 0) unbalancedModules = true;
+      continue;
+    }
+    if (line.startsWith(">>")) {
+      if (openModules > 0) {
+        errors.push(`Unclosed FastQC module before ${JSON.stringify(line)}`);
+      }
+      const parts = line.slice(2).split("\t");
+      if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) {
+        errors.push(`Incomplete or malformed FastQC module header: ${JSON.stringify(line)}`);
+        inBasicStats = false;
+        continue;
+      }
+      const modName = parts[0].trim();
+      const status = parts[1].trim().toLowerCase();
+      if (!["pass", "warn", "fail"].includes(status)) {
+        errors.push(`Invalid FastQC module status for ${modName}: ${JSON.stringify(status)}`);
+      }
+      if (Object.prototype.hasOwnProperty.call(moduleStatuses, modName)) {
+        errors.push(`Duplicate FastQC module block: ${modName}`);
+      }
+      moduleStatuses[modName] = status;
+      openModules += 1;
+      inBasicStats = modName === "Basic Statistics";
+      continue;
+    }
+    if (inBasicStats && !line.startsWith("#") && line.includes("\t")) {
+      const tabIdx = line.indexOf("\t");
+      const key = line.slice(0, tabIdx).trim();
+      const val = line.slice(tabIdx + 1).trim();
+      if (key === "Filename") {
+        filename = val;
+      } else if (key === "Total Sequences") {
+        const parsed = Number(val);
+        if (!val || val.toLowerCase() === "nan" || !Number.isSafeInteger(parsed) || parsed < 0) {
+          errors.push(`Invalid Total Sequences value in FastQC: ${JSON.stringify(val)}`);
+        } else {
+          totalSequences = parsed;
+        }
+      } else if (key === "%GC") {
+        const parsed = Number(val);
+        if (!val || !Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+          errors.push(`Invalid %GC value in FastQC: ${JSON.stringify(val)}`);
+        } else {
+          percentGc = parsed;
+        }
+      } else if (key === "Sequence length") {
+        sequenceLength = val;
+      }
+    }
+  }
+
+  if (openModules !== 0 || unbalancedModules) {
+    errors.push(`Unclosed FastQC module blocks detected in ${sourceName} (possible truncated file)`);
+  }
+  const parsedModNames = Object.keys(moduleStatuses);
+  if (!parsedModNames.length) {
+    errors.push(`No FastQC modules parsed from ${sourceName}`);
   } else {
-    hp.style.display = "none";
+    if (!Object.prototype.hasOwnProperty.call(moduleStatuses, "Basic Statistics")) {
+      errors.push(`Missing Basic Statistics module in ${sourceName}`);
+    } else if (totalSequences === null) {
+      errors.push(`Missing Total Sequences count in Basic Statistics (${sourceName})`);
+    }
+    const requiredQcModules = totalSequences === 0
+      ? ["Per sequence GC content", "Sequence Duplication Levels", "Adapter Content"]
+      : ["Per base sequence quality", "Per sequence GC content", "Sequence Duplication Levels", "Adapter Content"];
+    const missingQc = requiredQcModules.filter(m => !Object.prototype.hasOwnProperty.call(moduleStatuses, m));
+    if (missingQc.length) {
+      errors.push(`Incomplete FastQC report (${sourceName}): missing required QC check module(s): ${missingQc.join(", ")}`);
+    }
   }
 
-  document.getElementById("lane-tbody").innerHTML = res.laneResults.map(l => `
-    <tr>
-      <td>${l.lane}</td>
-      <td>${l.pf == null ? "N/A" : l.pf.toFixed(1) + "%"}</td>
-      <td>${l.undet == null ? "N/A" : l.undet.toFixed(1) + "%"}</td>
-      <td>${l.defect ? `<strong>${t("YES", "是")}</strong>` : t("no", "否")}</td>
-      <td>${badge(l.dec)}</td>
-      <td>${l.cites.map(c => `<span class="cite">${c}</span>`).join("")}<div>${l.reasons.join(" ") || t("Nominal.", "正常。")}</div></td>
-    </tr>`).join("");
+  const baseName = filename.split(/[/\\]/).pop() || sourceName;
+  const derivedId = baseName.split(".")[0].replace(/_fastqc$/, "");
+  const fqReport = {
+    filename,
+    sample_id: derivedId,
+    total_sequences: totalSequences,
+    percent_gc: percentGc,
+    sequence_length: sequenceLength,
+    module_statuses: moduleStatuses,
+    parse_errors: errors
+  };
 
-  document.getElementById("sample-tbody").innerHTML = res.sampleResults.map(s => `
-    <tr>
-      <td>${s.lane}</td>
-      <td><code>${s.sample_id}</code></td>
-      <td>${s.assay}</td>
-      <td>${s.reads.toLocaleString()}</td>
-      <td>${s.q30 == null ? "N/A" : s.q30.toFixed(1) + "%"}</td>
-      <td>${badge(s.dec)}</td>
-      <td>${s.release ? `<strong>${t("YES", "是")}</strong>` : t("NO", "否")}</td>
-      <td>${s.cites.map(c => `<span class="cite">${c}</span>`).join("")}<div>${[...s.reasons, ...s.notes].join(" ") || t("Meets SOP-NGS-042 acceptance criteria.", "符合 SOP-NGS-042 接收标准。")}</div></td>
-    </tr>`).join("");
+  return {
+    instrument: null, source_format: null, site: "satellite_lab",
+    run_id: runId || sourceName, flowcell: "FASTQC_ONLY", default_assay_type: assay,
+    lanes: [{
+      lane_number: 1,
+      total_clusters_raw: 0,
+      total_clusters_pf: 0,
+      yield_bases: 0,
+      undetermined_reads: 0,
+      top_unknown_barcodes: {},
+      samples: [{
+        sample_id: derivedId,
+        sample_name: derivedId,
+        lane: 1,
+        assay_type: assay,
+        number_reads: totalSequences || 0,
+        yield_bases: 0,
+        read_metrics: [],
+        fastqc: fqReport,
+        parse_errors: []
+      }]
+    }],
+    parse_errors: [],
+    source_files: [sourceName]
+  };
 }
 
-function setLang(next) {
-  lang = next;
-  document.documentElement.lang = t("en", "zh-Hans");
-  document.querySelectorAll("[data-zh]").forEach(el => {
-    el.dataset.en ??= el.innerHTML;
-    el.innerHTML = t(el.dataset.en, el.dataset.zh);
-  });
-  const btn = document.getElementById("lang-toggle");
-  btn.textContent = t("中文", "English");
-  btn.lang = t("zh-Hans", "en");
-  if (lastResult) render(lastResult);
-}
-
-function downloadCSV(isTransfer) {
-  if (!lastResult) return;
-  const rows = [["run_id","flowcell","lane","sample_id","assay_type","reads","q30_pct","decision","sop_citations","details"]];
-  for (const s of lastResult.sampleResults.filter(x => x.release === isTransfer)) {
-    rows.push([s.run_id, s.flowcell, s.lane, s.sample_id, s.assay, s.reads, s.q30 == null ? "" : s.q30.toFixed(2), s.dec, s.cites.join("; "), [...s.reasons, ...s.notes].join(" | ")]);
+function parseUploadText(fileName, text, defaultAssay = "wgs") {
+  const lower = String(fileName || "").toLowerCase();
+  if (lower.endsWith(".csv") || lower.endsWith(".tsv")) {
+    return {
+      ok: false,
+      error: `Unsupported CSV/TSV file (${fileName}). Multi-file NovaSeq BCL Convert reports (Demultiplex_Stats.csv, Quality_Metrics.csv, RunInfo.xml) must be triaged with the Python CLI: uv run ngs-qc-triage triage <bcl-convert-dir>.`
+    };
   }
-  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  a.download = isTransfer ? "transfer_manifest.csv" : "quarantine_manifest.csv";
-  a.click();
+  if (lower.endsWith(".zip")) {
+    return {
+      ok: false,
+      error: `ZIP archives (${fileName}) are not unpacked in the browser demo. Extract fastqc_data.txt or use the Python CLI (uv run ngs-qc-triage triage).`
+    };
+  }
+  if (!lower.endsWith(".json") && !lower.endsWith(".txt")) {
+    return {
+      ok: false,
+      error: `Unsupported file type (${fileName}). Please upload a single Illumina bcl2fastq Stats.json or FastQC fastqc_data.txt file.`
+    };
+  }
+
+  if (lower.endsWith(".json")) {
+    const run = parseStatsJsonText(text, fileName, defaultAssay);
+    const totalSamples = run.lanes.reduce((acc, l) => acc + l.samples.length, 0);
+    const sampleErrs = run.lanes.flatMap(l => l.samples.flatMap(s => s.parse_errors || []));
+    if (run.parse_errors.length || sampleErrs.length) {
+      return {
+        ok: false,
+        error: `Invalid or incomplete Stats.json (${fileName}): ${[...run.parse_errors, ...sampleErrs].join("; ")}`,
+        run
+      };
+    }
+    if (!run.lanes.length || totalSamples === 0 || run.lanes.some(l => l.samples.length === 0)) {
+      return {
+        ok: false,
+        error: `Stats.json (${fileName}) contains an empty lane or no sample demultiplexing entries to triage.`,
+        run
+      };
+    }
+    return { ok: true, run };
+  }
+
+  const run = parseFastqcText(text, fileName, defaultAssay);
+  const fq = run.lanes[0]?.samples[0]?.fastqc;
+  const fqErrs = fq?.parse_errors || [];
+  if (fqErrs.length) {
+    return {
+      ok: false,
+      error: `Invalid or incomplete FastQC report (${fileName}): ${fqErrs.join("; ")}`,
+      run
+    };
+  }
+  return { ok: true, run };
 }
 
-function handleUploadedFile(file) {
-  const assay = document.getElementById("assay-select").value;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const text = String(reader.result || "");
-    if (file.name.endsWith(".json")) {
-      try {
-        const d = JSON.parse(text);
-        const lanes = (d.ConversionResults || []).map(l => {
-          const pf = l.TotalClustersRaw ? (l.TotalClustersPF / l.TotalClustersRaw) * 100 : null;
-          const und = l.Undetermined?.NumberReads || 0;
-          const tot = (l.DemuxResults || []).reduce((acc, x) => acc + (x.NumberReads || 0), 0) + und;
-          return {
-            lane: l.LaneNumber, pf, undet: tot ? (und / tot) * 100 : null,
-            samples: (l.DemuxResults || []).map(s => {
-              const rms = s.ReadMetrics || [];
-              const r1 = rms[0] && rms[0].Yield ? (rms[0].YieldQ30 / rms[0].Yield) * 100 : undefined;
-              const r2 = rms[1] && rms[1].Yield ? (rms[1].YieldQ30 / rms[1].Yield) * 100 : undefined;
-              return { id: s.SampleId || s.SampleName, assay, reads: s.NumberReads || 0, r1, r2 };
-            })
-          };
+function triageRun(run) {
+  const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const findings = [];
+  const laneDecisions = [];
+  const sampleDecisions = [];
+
+  const runParseErrors = run.parse_errors || [];
+  if (runParseErrors.length) {
+    findings.push({
+      code: "RUN_PARSE_ERROR",
+      severity: "ESCALATE",
+      scope: "run",
+      message: runParseErrors.join("; "),
+      sop_citations: [...SOP_CITES.RUN_PARSE_ERROR]
+    });
+  }
+
+  const laneBadCounts = new Map();
+  const prelimLaneFlags = new Map();
+  const prelimSampleFlags = new Map();
+  const prelimSampleNotes = new Map();
+
+  for (const lane of (run.lanes || [])) {
+    const lFlags = [];
+    const ln = lane.lane_number;
+    const scopeL = `lane:${ln}`;
+
+    const pctPf = lanePctPf(lane);
+    if (pctPf === null && run.source_format === "bcl_convert") {
+      lFlags.push({
+        code: "LANE_PF_UNAVAILABLE",
+        severity: "ESCALATE",
+        scope: scopeL,
+        message: `Lane ${ln} requires raw and PF cluster counts consistent with its demultiplexing report for %PF review.`,
+        sop_citations: [...SOP_CITES.LANE_PF_UNAVAILABLE]
+      });
+    }
+    if (pctPf !== null) {
+      if (pctPf < 65.0) {
+        lFlags.push({
+          code: "LANE_PF_FAIL",
+          severity: "FAIL",
+          scope: scopeL,
+          message: `Lane ${ln} %PF is ${fmtFixed(pctPf, 1)}% (< 65.0% threshold).`,
+          sop_citations: [...SOP_CITES.LANE_PF_FAIL]
         });
-        render(triageRun({ run_id: d.RunId || file.name, flowcell: d.Flowcell || "UPLOAD", assay, lanes }));
-      } catch (e) {
-        render(triageRun({ run_id: file.name, flowcell: "PARSE_ERR", assay, lanes: [{ lane: 1, pf: null, undet: null, samples: [{ id: file.name, reads: 0, parseError: "Corrupted JSON — quarantined under zero-false-pass policy." }] }] }));
+      } else if (pctPf < 75.0) {
+        lFlags.push({
+          code: "LANE_PF_WARN",
+          severity: "WARN",
+          scope: scopeL,
+          message: `Lane ${ln} %PF is ${fmtFixed(pctPf, 1)}% (65.0%–74.9% warning band).`,
+          sop_citations: [...SOP_CITES.LANE_PF_WARN]
+        });
       }
+    }
+
+    const undetPct = laneUndeterminedPct(lane);
+    if (undetPct !== null) {
+      if (undetPct > 20.0) {
+        const topEntries = Object.entries(lane.top_unknown_barcodes || {}).slice(0, 2);
+        const topBc = topEntries.map(([k, v]) => `${k} (${fmtInt(v)})`).join(", ");
+        const extra = topBc ? ` Top unknown barcodes: ${topBc}.` : "";
+        lFlags.push({
+          code: "LANE_UNDETERMINED_HIGH",
+          severity: "ESCALATE",
+          scope: scopeL,
+          message: `Lane ${ln} undetermined reads = ${fmtFixed(undetPct, 1)}% (> 20.0%).${extra}`,
+          sop_citations: [...SOP_CITES.LANE_UNDETERMINED_HIGH]
+        });
+      } else if (undetPct > 10.0) {
+        lFlags.push({
+          code: "LANE_UNDETERMINED_WARN",
+          severity: "WARN",
+          scope: scopeL,
+          message: `Lane ${ln} undetermined reads = ${fmtFixed(undetPct, 1)}% (10.1%–20.0% warning band).`,
+          sop_citations: [...SOP_CITES.LANE_UNDETERMINED_WARN]
+        });
+      }
+    }
+
+    prelimLaneFlags.set(ln, lFlags);
+
+    const samples = lane.samples || [];
+    const nonzeroReads = samples.filter(s => s.number_reads > 0).map(s => s.number_reads);
+    const laneMedianReads = samples.length >= 3 && nonzeroReads.length ? median(nonzeroReads) : null;
+
+    let badQ30Count = 0;
+    for (const sample of samples) {
+      const sFlags = [];
+      const sNotes = [];
+      const scopeS = `sample:${ln}:${sample.sample_id}`;
+      const assay = sample.assay_type || run.default_assay_type || "wgs";
+
+      const allParseErrs = [
+        ...(sample.parse_errors || []),
+        ...(sample.fastqc && sample.fastqc.parse_errors ? sample.fastqc.parse_errors : [])
+      ];
+      if (allParseErrs.length) {
+        sFlags.push({
+          code: "SAMPLE_CORRUPT_OR_TRUNCATED",
+          severity: "ESCALATE",
+          scope: scopeS,
+          message: `Corrupted/truncated QC metrics: ${allParseErrs.join("; ")}`,
+          sop_citations: [...SOP_CITES.SAMPLE_CORRUPT_OR_TRUNCATED]
+        });
+      }
+
+      if (sample.number_reads === 0 && !allParseErrs.length) {
+        sFlags.push({
+          code: "SAMPLE_ZERO_READS",
+          severity: "FAIL",
+          scope: scopeS,
+          message: `Sample ${sample.sample_id} has 0 reads (empty/dropped library).`,
+          sop_citations: [...SOP_CITES.SAMPLE_ZERO_READS]
+        });
+      } else if (laneMedianReads && laneMedianReads > 0) {
+        const ratio = sample.number_reads / laneMedianReads;
+        if (ratio < 0.25) {
+          sFlags.push({
+            code: "SAMPLE_SEVERE_DROPOUT",
+            severity: "FAIL",
+            scope: scopeS,
+            message: `Sample ${sample.sample_id} yield (${fmtInt(sample.number_reads)} reads) is ${fmtFixed(ratio * 100, 1)}% of lane median (${fmtInt(laneMedianReads)}; < 25% threshold).`,
+            sop_citations: [...SOP_CITES.SAMPLE_SEVERE_DROPOUT]
+          });
+        } else if (ratio < 0.50) {
+          sFlags.push({
+            code: "SAMPLE_POOL_IMBALANCE",
+            severity: "WARN",
+            scope: scopeS,
+            message: `Sample ${sample.sample_id} yield (${fmtInt(sample.number_reads)} reads) is ${fmtFixed(ratio * 100, 1)}% of lane median (${fmtInt(laneMedianReads)}; 25%–50% warning band).`,
+            sop_citations: [...SOP_CITES.SAMPLE_POOL_IMBALANCE]
+          });
+        }
+      }
+
+      const q30 = sampleQ30Pct(sample);
+      const meanQ = sampleMeanQ(sample);
+      const rms = sample.read_metrics || [];
+      const readQ30s = rms.map(readQ30Pct);
+      const minReadQ30 = readQ30s.length ? Math.min(...readQ30s) : null;
+
+      if (q30 !== null && sample.number_reads > 0) {
+        if (q30 < 75.0 || (minReadQ30 !== null && minReadQ30 < 70.0)) {
+          badQ30Count += 1;
+          sFlags.push({
+            code: "SAMPLE_Q30_FAIL",
+            severity: "FAIL",
+            scope: scopeS,
+            message: `Sample ${sample.sample_id} overall %Q30=${fmtFixed(q30, 1)}% (min read %Q30=${fmtFixed(minReadQ30, 1)}%; below 75%/70% floor).`,
+            sop_citations: [...SOP_CITES.SAMPLE_Q30_FAIL]
+          });
+        } else if (q30 < 85.0 || (minReadQ30 !== null && minReadQ30 < 80.0)) {
+          badQ30Count += 1;
+          const condOk = meanQ !== null && meanQ >= 30.0;
+          sFlags.push({
+            code: "SAMPLE_Q30_WARN",
+            severity: condOk ? "WARN" : "ESCALATE",
+            scope: scopeS,
+            message: `Sample ${sample.sample_id} overall %Q30=${fmtFixed(q30, 1)}%, mean Q=${pyFloatStr(meanQ)} (75%–84.9% band).`,
+            sop_citations: [...SOP_CITES.SAMPLE_Q30_WARN]
+          });
+        }
+
+        if (rms.length >= 2) {
+          const r1 = rms.find(r => r.read_number === 1);
+          const r2 = rms.find(r => r.read_number === 2);
+          if (r1 && r2) {
+            const r1q = readQ30Pct(r1);
+            const r2q = readQ30Pct(r2);
+            if ((r1q - r2q) > 10.0) {
+              badQ30Count += 1;
+              sFlags.push({
+                code: "READ2_PHASING_DROP",
+                severity: "ESCALATE",
+                scope: scopeS,
+                message: `Read 2 %Q30 (${fmtFixed(r2q, 1)}%) dropped ${fmtFixed(r1q - r2q, 1)} pts below Read 1 (${fmtFixed(r1q, 1)}%; > 10 pt phasing threshold).`,
+                sop_citations: [...SOP_CITES.READ2_PHASING_DROP]
+              });
+            }
+          }
+        }
+      }
+
+      if (sample.fastqc && !(sample.fastqc.parse_errors || []).length) {
+        const mods = sample.fastqc.module_statuses || {};
+        if (mods["Per base sequence quality"] === "fail") {
+          if (q30 !== null && q30 >= 85.0) {
+            sFlags.push({
+              code: "FASTQC_PBQ_TAIL_WARN",
+              severity: "WARN",
+              scope: scopeS,
+              message: "FastQC Per base sequence quality failed, but demux %Q30 >= 85% (tail decay; confirm trimming).",
+              sop_citations: [...SOP_CITES.FASTQC_PBQ_TAIL_WARN]
+            });
+          } else {
+            sFlags.push({
+              code: "FASTQC_PBQ_FAIL",
+              severity: "FAIL",
+              scope: scopeS,
+              message: "FastQC Per base sequence quality failed.",
+              sop_citations: [...SOP_CITES.FASTQC_PBQ_FAIL]
+            });
+          }
+        }
+
+        if (mods["Adapter Content"] === "fail") {
+          if (q30 !== null && q30 < 80.0) {
+            sFlags.push({
+              code: "FASTQC_ADAPTER_DIMER_FAIL",
+              severity: "FAIL",
+              scope: scopeS,
+              message: "FastQC Adapter Content failed alongside low %Q30 (< 80%; suspected adapter-dimer failure).",
+              sop_citations: [...SOP_CITES.FASTQC_ADAPTER_DIMER_FAIL]
+            });
+          } else if (sFlags.some(f => f.code === "SAMPLE_Q30_WARN")) {
+            sFlags.push({
+              code: "FASTQC_ADAPTER_BLOCKS_CONDITIONAL_RELEASE",
+              severity: "ESCALATE",
+              scope: scopeS,
+              message: "FastQC Adapter Content failed on a sample in the %Q30 warning band (not eligible for conditional release).",
+              sop_citations: [...SOP_CITES.FASTQC_ADAPTER_BLOCKS_CONDITIONAL_RELEASE]
+            });
+          } else {
+            sFlags.push({
+              code: "FASTQC_ADAPTER_WARN",
+              severity: "WARN",
+              scope: scopeS,
+              message: "FastQC Adapter Content failed with passing base quality (confirm downstream trimming).",
+              sop_citations: [...SOP_CITES.FASTQC_ADAPTER_WARN]
+            });
+          }
+        }
+
+        if (mods["Sequence Duplication Levels"] === "fail") {
+          if (ASSAY_DUPLICATION_EXEMPT.has(assay)) {
+            sNotes.push(`Expected FastQC Sequence Duplication Levels flag exempted for ${assay} assay (${SOP_CITES.ASSAY_DUPLICATION_EXEMPT.join(", ")}).`);
+          } else {
+            sFlags.push({
+              code: "WGS_DUPLICATION_ESCALATE",
+              severity: "ESCALATE",
+              scope: scopeS,
+              message: `FastQC Sequence Duplication Levels failed on ${assay} library (possible PCR over-amplification).`,
+              sop_citations: [...SOP_CITES.WGS_DUPLICATION_ESCALATE]
+            });
+          }
+        }
+
+        if (mods["Per sequence GC content"] === "fail") {
+          if (GC_CHECK_ASSAYS.has(assay)) {
+            sFlags.push({
+              code: "GC_CONTAMINATION_ESCALATE",
+              severity: "ESCALATE",
+              scope: scopeS,
+              message: `FastQC Per sequence GC content failed on ${assay} sample (escalate for contamination review).`,
+              sop_citations: [...SOP_CITES.GC_CONTAMINATION_ESCALATE]
+            });
+          } else {
+            sNotes.push(`FastQC GC content flag noted on non-WGS assay (${assay}).`);
+          }
+        }
+      }
+
+      prelimSampleFlags.set(`${ln}\0${sample.sample_id}`, sFlags);
+      prelimSampleNotes.set(`${ln}\0${sample.sample_id}`, sNotes);
+    }
+
+    laneBadCounts.set(ln, [badQ30Count, samples.length]);
+  }
+
+  const laneDefectSet = new Set();
+  for (const lane of (run.lanes || [])) {
+    const ln = lane.lane_number;
+    const [badCnt, totCnt] = laneBadCounts.get(ln);
+    const lFlags = prelimLaneFlags.get(ln);
+    const pctPf = lanePctPf(lane);
+    const undetPct = laneUndeterminedPct(lane);
+    const hasPfWarn = lFlags.some(f => f.code === "LANE_PF_WARN");
+
+    if (hasPfWarn && badCnt > 0) {
+      lFlags.push({
+        code: "LANE_PF_Q30_ESCALATE",
+        severity: "ESCALATE",
+        scope: `lane:${ln}`,
+        message: `Lane ${ln} %PF warning (${pyFloatStr(pctPf)}%) paired with ${badCnt} sample Q30 drop(s).`,
+        sop_citations: [...SOP_CITES.LANE_PF_Q30_ESCALATE]
+      });
+    }
+
+    if (totCnt >= 2 && (badCnt / totCnt) >= 0.5) {
+      laneDefectSet.add(ln);
+      lFlags.push({
+        code: "LANE_WIDE_DEFECT",
+        severity: "ESCALATE",
+        scope: `lane:${ln}`,
+        message: `Lane-wide defect suspected on Lane ${ln}: ${badCnt}/${totCnt} samples failed or warned on base quality.`,
+        sop_citations: [...SOP_CITES.LANE_WIDE_DEFECT]
+      });
+    }
+
+    let lSev = worstDecision(lFlags.map(f => f.severity));
+    if (runParseErrors.length) lSev = worstDecision([lSev, "ESCALATE"]);
+    const lCites = [...new Set(lFlags.flatMap(f => f.sop_citations))].sort();
+    laneDecisions.push({
+      lane_number: ln,
+      pct_pf: pctPf,
+      undetermined_pct: undetPct,
+      decision: lSev,
+      lane_wide_defect: laneDefectSet.has(ln),
+      reasons: lFlags.map(f => f.message),
+      sop_citations: lCites
+    });
+    findings.push(...lFlags);
+
+    for (const sample of (lane.samples || [])) {
+      const key = `${ln}\0${sample.sample_id}`;
+      const sFlags = [...prelimSampleFlags.get(key)];
+      const sNotes = [...prelimSampleNotes.get(key)];
+      const assay = sample.assay_type || run.default_assay_type || "wgs";
+      const scopeS = `sample:${ln}:${sample.sample_id}`;
+
+      for (const f of lFlags) {
+        if (f.code === "LANE_PF_UNAVAILABLE") {
+          sFlags.push({ ...f, scope: scopeS });
+        }
+      }
+      if (lFlags.some(f => f.code === "LANE_PF_FAIL")) {
+        sFlags.push({
+          code: "INHERITED_LANE_PF_FAIL",
+          severity: "FAIL",
+          scope: scopeS,
+          message: `Quarantined with Lane ${ln} due to lane %PF failure.`,
+          sop_citations: [...SOP_CITES.INHERITED_LANE_PF_FAIL]
+        });
+      }
+      if (lFlags.some(f => f.code === "LANE_UNDETERMINED_HIGH")) {
+        sFlags.push({
+          code: "INHERITED_LANE_UNDETERMINED",
+          severity: "ESCALATE",
+          scope: scopeS,
+          message: `Escalated with Lane ${ln} due to high undetermined read fraction (> 20%).`,
+          sop_citations: [...SOP_CITES.INHERITED_LANE_UNDETERMINED]
+        });
+      }
+      if (laneDefectSet.has(ln) && sFlags.some(f => f.severity === "WARN")) {
+        sFlags.push({
+          code: "LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE",
+          severity: "ESCALATE",
+          scope: scopeS,
+          message: `Marginal sample on defective Lane ${ln} requires human approval before release.`,
+          sop_citations: [...SOP_CITES.LANE_DEFECT_BLOCKS_CONDITIONAL_RELEASE]
+        });
+      }
+      if (runParseErrors.length) {
+        sFlags.push({
+          code: "INHERITED_RUN_PARSE_ERROR",
+          severity: "ESCALATE",
+          scope: scopeS,
+          message: "Run-level parse error detected; quarantined under zero-false-pass policy.",
+          sop_citations: [...SOP_CITES.INHERITED_RUN_PARSE_ERROR]
+        });
+      }
+
+      findings.push(...sFlags);
+
+      const codes = new Set(sFlags.map(f => f.code));
+      const sevs = sFlags.map(f => f.severity);
+      const hasCorrupt = codes.has("SAMPLE_CORRUPT_OR_TRUNCATED") || codes.has("INHERITED_RUN_PARSE_ERROR");
+      const hasHardFail = codes.has("SAMPLE_ZERO_READS") || codes.has("SAMPLE_Q30_FAIL") || codes.has("SAMPLE_SEVERE_DROPOUT") || codes.has("INHERITED_LANE_PF_FAIL");
+
+      let finalDec = "PASS";
+      if (hasCorrupt) finalDec = "ESCALATE";
+      else if (hasHardFail) finalDec = "FAIL";
+      else if (sevs.includes("ESCALATE")) finalDec = "ESCALATE";
+      else if (sevs.includes("FAIL")) finalDec = "FAIL";
+      else if (sevs.includes("WARN")) finalDec = "WARN";
+
+      const release = finalDec === "PASS" || (finalDec === "WARN" && !laneDefectSet.has(ln));
+      let sCites = [...new Set(sFlags.flatMap(f => f.sop_citations))].sort();
+      if (!sCites.length && finalDec === "PASS") {
+        sCites = [...SOP_CITES.PASS_FALLBACK];
+      }
+
+      sampleDecisions.push({
+        run_id: run.run_id,
+        flowcell: run.flowcell || "UNKNOWN",
+        lane: ln,
+        sample_id: sample.sample_id,
+        assay_type: assay,
+        number_reads: sample.number_reads,
+        q30_pct: sampleQ30Pct(sample),
+        mean_q: sampleMeanQ(sample),
+        decision: finalDec,
+        release_for_transfer: release,
+        reasons: sFlags.map(f => f.message),
+        sop_citations: sCites,
+        notes: sNotes
+      });
+    }
+  }
+
+  const runErrorsSev = findings.filter(f => f.scope === "run").map(f => f.severity);
+  const overall = worstDecision([
+    ...laneDecisions.map(l => l.decision),
+    ...sampleDecisions.map(s => s.decision),
+    ...runErrorsSev
+  ]);
+
+  const humanActions = [];
+  for (const ld of laneDecisions) {
+    if (ld.decision === "ESCALATE") {
+      humanActions.push(`Review Lane ${ld.lane_number} (${ld.reasons.slice(0, 2).join("; ")}) [${ld.sop_citations.join(", ")}].`);
+    }
+  }
+  for (const sd of sampleDecisions) {
+    if (sd.decision === "ESCALATE") {
+      humanActions.push(`Sign off on sample \`${sd.sample_id}\` (Lane ${sd.lane}): ${sd.reasons.slice(0, 2).join("; ")} [${sd.sop_citations.join(", ")}].`);
+    } else if (sd.decision === "FAIL") {
+      humanActions.push(`Confirm wet-lab re-sequencing / repeat decision for quarantined sample \`${sd.sample_id}\` (Lane ${sd.lane}) [SOP-NGS-042 §7.1].`);
+    }
+  }
+
+  const elapsed = Math.max(0.05, (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0);
+  return {
+    run_id: run.run_id,
+    flowcell: run.flowcell || "UNKNOWN",
+    overall_decision: overall,
+    lane_decisions: laneDecisions,
+    sample_decisions: sampleDecisions,
+    findings,
+    human_action_items: humanActions.slice(0, 15),
+    elapsed
+  };
+}
+
+function csvCell(val) {
+  const s = val === null || val === undefined ? "" : String(val);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function csvSerialize(rows) {
+  return rows.map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+function renderTransferCsv(res) {
+  const rows = [[
+    "run_id", "flowcell", "lane", "sample_id", "assay_type",
+    "reads", "q30_pct", "mean_q", "decision", "sop_citations", "notes"
+  ]];
+  for (const s of res.sample_decisions) {
+    if (s.release_for_transfer) {
+      rows.push([
+        s.run_id,
+        s.flowcell,
+        s.lane,
+        s.sample_id,
+        s.assay_type,
+        s.number_reads,
+        s.q30_pct === null ? "" : fmtFixed(s.q30_pct, 2),
+        s.mean_q === null ? "" : fmtFixed(s.mean_q, 2),
+        s.decision,
+        s.sop_citations.join("; "),
+        s.notes.join(" | ")
+      ]);
+    }
+  }
+  return csvSerialize(rows);
+}
+
+function renderQuarantineCsv(res) {
+  const rows = [[
+    "run_id", "flowcell", "lane", "sample_id", "assay_type",
+    "reads", "q30_pct", "decision", "sop_citations", "quarantine_reasons"
+  ]];
+  for (const s of res.sample_decisions) {
+    if (!s.release_for_transfer) {
+      rows.push([
+        s.run_id,
+        s.flowcell,
+        s.lane,
+        s.sample_id,
+        s.assay_type,
+        s.number_reads,
+        s.q30_pct === null ? "" : fmtFixed(s.q30_pct, 2),
+        s.decision,
+        s.sop_citations.join("; "),
+        s.reasons.join(" | ")
+      ]);
+    }
+  }
+  return csvSerialize(rows);
+}
+
+if (typeof globalThis !== "undefined") {
+  globalThis.__NGS_QC_TRIAGE__ = {
+    SOP_CITES,
+    PRESETS,
+    pyRound,
+    fmtFixed,
+    parseStatsJsonText,
+    parseFastqcText,
+    parseUploadText,
+    triageRun,
+    renderTransferCsv,
+    renderQuarantineCsv,
+    escHtml
+  };
+}
+
+if (typeof document !== "undefined") {
+  let lastResult = null;
+  let lastUpload = null;
+  let uploadSeq = 0;
+
+  const errBox = document.getElementById("upload-error");
+  const resultsEl = document.getElementById("results");
+  const dlTransferBtn = document.getElementById("dl-transfer");
+  const dlQuarantineBtn = document.getElementById("dl-quarantine");
+  const assaySelect = document.getElementById("assay-select");
+
+  function setDownloadsEnabled(enabled) {
+    dlTransferBtn.disabled = !enabled;
+    dlQuarantineBtn.disabled = !enabled;
+  }
+
+  function showUploadError(message) {
+    lastResult = null;
+    lastUpload = null;
+    errBox.textContent = message;
+    errBox.classList.add("visible");
+    resultsEl.style.display = "none";
+    document.getElementById("lane-tbody").innerHTML = "";
+    document.getElementById("sample-tbody").innerHTML = "";
+    document.getElementById("human-panel").style.display = "none";
+    document.getElementById("live-latency").textContent = "—";
+    document.getElementById("live-latency-sub").textContent = "no valid run active";
+    setDownloadsEnabled(false);
+    document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+  }
+
+  function clearUploadError() {
+    errBox.textContent = "";
+    errBox.classList.remove("visible");
+    resultsEl.style.display = "";
+  }
+
+  function badgeHtml(d, style = "") {
+    return `<span class="badge ${escHtml(d)}" style="${escHtml(style)}">${escHtml(d)}</span>`;
+  }
+
+  function render(res) {
+    clearUploadError();
+    lastResult = res;
+    setDownloadsEnabled(true);
+    const released = res.sample_decisions.filter(s => s.release_for_transfer).length;
+    const total = res.sample_decisions.length;
+    const esc = res.sample_decisions.filter(s => s.decision === "ESCALATE").length;
+    document.getElementById("live-latency").textContent = `${res.elapsed.toFixed(2)} ms`;
+    document.getElementById("live-latency-sub").textContent = `in-browser eval · ${total} samples · $0.00/1k`;
+    document.getElementById("run-meta").textContent = `Run ${res.run_id} · Flowcell ${res.flowcell}`;
+    document.getElementById("run-headline").textContent = `${released}/${total} samples cleared for transfer · ${total - released} quarantined (${esc} escalated)`;
+    document.getElementById("run-summary").textContent = res.overall_decision === "PASS"
+      ? "All lanes and samples meet SOP-NGS-042 acceptance criteria. Transfer manifest is ready."
+      : "Quarantined samples have been stripped from transfer_manifest.csv and routed to quarantine_manifest.csv with SOP citations.";
+    document.getElementById("overall-badge").innerHTML = badgeHtml(res.overall_decision, "font-size:0.95rem;padding:0.35rem 0.85rem;");
+
+    const hp = document.getElementById("human-panel");
+    const ha = document.getElementById("human-actions");
+    if (res.human_action_items.length) {
+      hp.style.display = "block";
+      ha.innerHTML = res.human_action_items.slice(0, 8).map(x => `<li>${escHtml(x)}</li>`).join("");
     } else {
-      const mods = {};
-      let reads = 0, open = 0;
-      for (const line of text.split(/\r?\n/)) {
-        if (line.startsWith(">>END_MODULE")) open--;
-        else if (line.startsWith(">>")) { const p = line.slice(2).split("\t"); if (p.length >= 2) { mods[p[0]] = p[1].toLowerCase(); open++; } }
-        else if (line.startsWith("Total Sequences\t")) reads = parseInt(line.split("\t")[1], 10) || 0;
+      hp.style.display = "none";
+      ha.innerHTML = "";
+    }
+
+    document.getElementById("lane-tbody").innerHTML = res.lane_decisions.map(l => `
+      <tr>
+        <td>${escHtml(l.lane_number)}</td>
+        <td>${l.pct_pf === null ? "N/A" : escHtml(fmtFixed(l.pct_pf, 1) + "%")}</td>
+        <td>${l.undetermined_pct === null ? "N/A" : escHtml(fmtFixed(l.undetermined_pct, 1) + "%")}</td>
+        <td>${l.lane_wide_defect ? "<strong>YES</strong>" : "no"}</td>
+        <td>${badgeHtml(l.decision)}</td>
+        <td>${l.sop_citations.map(c => `<span class="cite">${escHtml(c)}</span>`).join("")}<div>${escHtml(l.reasons.join(" ") || "Nominal.")}</div></td>
+      </tr>`).join("");
+
+    document.getElementById("sample-tbody").innerHTML = res.sample_decisions.map(s => `
+      <tr>
+        <td>${escHtml(s.lane)}</td>
+        <td><code>${escHtml(s.sample_id)}</code></td>
+        <td>${escHtml(s.assay_type)}</td>
+        <td>${escHtml(fmtInt(s.number_reads))}</td>
+        <td>${s.q30_pct === null ? "N/A" : escHtml(fmtFixed(s.q30_pct, 1) + "%")}</td>
+        <td>${badgeHtml(s.decision)}</td>
+        <td>${s.release_for_transfer ? "<strong>YES</strong>" : "NO"}</td>
+        <td>${s.sop_citations.map(c => `<span class="cite">${escHtml(c)}</span>`).join("")}<div>${escHtml([...s.reasons, ...s.notes].join(" ") || "Meets SOP-NGS-042 acceptance criteria.")}</div></td>
+      </tr>`).join("");
+  }
+
+  function downloadCSV(isTransfer) {
+    if (!lastResult) return;
+    const csv = isTransfer ? renderTransferCsv(lastResult) : renderQuarantineCsv(lastResult);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = isTransfer ? "transfer_manifest.csv" : "quarantine_manifest.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function handleUploadedFiles(fileList) {
+    const seq = ++uploadSeq;
+    lastUpload = null;
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    if (files.length > 1) {
+      showUploadError("Multiple files selected. Upload one bcl2fastq Stats.json or FastQC fastqc_data.txt file at a time (use the Python CLI for multi-file run directories).");
+      return;
+    }
+    const file = files[0];
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith(".json") && !lower.endsWith(".txt")) {
+      const check = parseUploadText(file.name, "", assaySelect.value);
+      showUploadError(check.error);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (seq !== uploadSeq) return; // ignore stale async read
+      const text = String(reader.result || "");
+      const parsed = parseUploadText(file.name, text, assaySelect.value);
+      if (!parsed.ok) {
+        showUploadError(parsed.error);
+        return;
       }
-      const parseError = (!text.startsWith("##FastQC") || open !== 0) ? "Truncated or malformed FastQC file — zero-false-pass escalation." : null;
-      render(triageRun({ run_id: file.name, flowcell: "FASTQC_UPLOAD", assay, lanes: [{ lane: 1, pf: null, undet: null, samples: [{ id: file.name.replace(/\.txt$/, ""), assay, reads, fastqc: mods, parseError }] }] }));
+      lastUpload = { name: file.name, text };
+      document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+      render(triageRun(parsed.run));
+    };
+    reader.onerror = () => {
+      if (seq !== uploadSeq) return;
+      showUploadError(`Unable to read uploaded file (${file.name}).`);
+    };
+    reader.readAsText(file);
+  }
+
+  assaySelect.onchange = () => {
+    if (!lastUpload) return;
+    const parsed = parseUploadText(lastUpload.name, lastUpload.text, assaySelect.value);
+    if (parsed.ok) render(triageRun(parsed.run));
+  };
+
+  const grid = document.getElementById("preset-grid");
+  PRESETS.forEach((p, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "preset" + (idx === 2 ? " active" : "");
+    btn.innerHTML = `<strong>${escHtml(p.title)}</strong><span>${escHtml(p.sub)}</span>`;
+    btn.onclick = () => {
+      uploadSeq++; // invalidate any in-flight upload
+      lastUpload = null;
+      document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render(triageRun(p.run));
+    };
+    grid.appendChild(btn);
+  });
+
+  dlTransferBtn.onclick = () => downloadCSV(true);
+  dlQuarantineBtn.onclick = () => downloadCSV(false);
+
+  const dz = document.getElementById("dropzone");
+  const fi = document.getElementById("file-input");
+  fi.onchange = e => {
+    if (e.target.files && e.target.files.length) handleUploadedFiles(e.target.files);
+    fi.value = ""; // allow re-selecting the same file after fixing or switching presets
+  };
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add("drag"); };
+  dz.ondragleave = () => dz.classList.remove("drag");
+  dz.ondrop = e => {
+    e.preventDefault();
+    dz.classList.remove("drag");
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      handleUploadedFiles(e.dataTransfer.files);
     }
   };
-  reader.readAsText(file);
+
+  render(triageRun(PRESETS[2].run));
 }
-
-const grid = document.getElementById("preset-grid");
-PRESETS.forEach((p, idx) => {
-  const btn = document.createElement("button");
-  btn.className = "preset" + (idx === 2 ? " active" : "");
-  btn.innerHTML = `<strong>${p.title}</strong><span>${p.sub}</span>`;
-  btn.onclick = () => {
-    document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    render(triageRun(p.run));
-  };
-  grid.appendChild(btn);
-});
-
-document.getElementById("dl-transfer").onclick = () => downloadCSV(true);
-document.getElementById("dl-quarantine").onclick = () => downloadCSV(false);
-const dz = document.getElementById("dropzone");
-const fi = document.getElementById("file-input");
-fi.onchange = e => { if (e.target.files[0]) handleUploadedFile(e.target.files[0]); };
-dz.ondragover = e => { e.preventDefault(); dz.classList.add("drag"); };
-dz.ondragleave = () => dz.classList.remove("drag");
-dz.ondrop = e => { e.preventDefault(); dz.classList.remove("drag"); if (e.dataTransfer.files[0]) handleUploadedFile(e.dataTransfer.files[0]); };
-
-render(triageRun(PRESETS[2].run));
-document.getElementById("lang-toggle").onclick = () => {
-  setLang(t("zh", "en"));
-  const url = new URL(location.href);
-  if (url.protocol === "http:" || url.protocol === "https:") {
-    if (lang === "zh") url.searchParams.set("lang", "zh");
-    else url.searchParams.delete("lang");
-    history.replaceState(history.state, "", url);
-  }
-};
-if (new URLSearchParams(location.search).get("lang") === "zh") setLang("zh");
 </script>
 </body>
 </html>
