@@ -662,6 +662,72 @@ def test_edge_cases_exact_parity_with_python() -> None:
         _assert_parity(run)
 
 
+def test_read_metrics_guard_parity_on_direct_runqc_objects() -> None:
+    """SOP §6.1 guard for RunQC objects that never went through a parser."""
+    clean = [_rm(1, 1_000_000, 92.0, 36.0), _rm(2, 1_000_000, 90.0, 35.0)]
+
+    def run(run_id: str, samples: list[SampleQC], **kw: object) -> RunQC:
+        lane = LaneQC(
+            lane_number=1, total_clusters_raw=10_000, total_clusters_pf=9_000, samples=samples
+        )
+        return RunQC(run_id=run_id, flowcell="FC_RM", lanes=[lane], **kw)
+
+    def decisions(r: RunQC) -> dict[str, tuple[str, bool]]:
+        snap = _python_triage_snapshot(r)
+        return {
+            d["sample_id"]: (d["decision"], d["release_for_transfer"])
+            for d in snap["sample_decisions"]
+        }
+
+    empty = run("RM_EMPTY", [_sample("NO_RM"), _sample("PEER", read_metrics=clean)])
+    zero = run(
+        "RM_ZERO_YIELD",
+        [
+            _sample("ZERO_YIELD", read_metrics=[_rm(1, 0, 0.0), _rm(2, 0, 0.0)]),
+            _sample("PEER", read_metrics=clean),
+        ],
+    )
+    fastqc_only = run("RM_FASTQC_ONLY", [_sample("FQ_ONLY", fastqc_mods={})])
+    zero_reads = run(
+        "RM_ZERO_READS", [_sample("EMPTY_LIB", reads=0), _sample("PEER", read_metrics=clean)]
+    )
+    real_zero_q30 = run(
+        "RM_REAL_ZERO_Q30",
+        [
+            _sample("Q30_ZERO", read_metrics=[_rm(1, 1_000_000, 0.0, 10.0)]),
+            _sample("PEER", read_metrics=clean),
+            _sample("PEER_2", read_metrics=clean),
+        ],
+    )
+    bcl_missing_rows = run(
+        "RM_BCL_MISSING_ROWS",
+        [
+            _sample(
+                "BCL_S",
+                parse_errors=["Quality_Metrics.csv: missing genomic yield for BCL_S R1"],
+            ),
+            _sample("PEER", read_metrics=clean),
+        ],
+        source_format="bcl_convert",
+    )
+    for fixture in (empty, zero, fastqc_only, zero_reads, real_zero_q30, bcl_missing_rows):
+        _assert_parity(fixture)
+
+    assert decisions(empty) == {"NO_RM": ("ESCALATE", False), "PEER": ("PASS", True)}
+    assert decisions(zero) == {"ZERO_YIELD": ("ESCALATE", False), "PEER": ("PASS", True)}
+    assert decisions(fastqc_only) == {"FQ_ONLY": ("PASS", True)}
+    assert decisions(zero_reads) == {"EMPTY_LIB": ("FAIL", False), "PEER": ("PASS", True)}
+    assert decisions(real_zero_q30)["Q30_ZERO"] == ("FAIL", False)
+    assert decisions(bcl_missing_rows)["BCL_S"] == ("ESCALATE", False)
+
+    for fixture in (empty, zero):
+        snap = _python_triage_snapshot(fixture)
+        assert snap["lane_decisions"][0]["lane_wide_defect"] is False
+        reasons = snap["sample_decisions"][0]["reasons"]
+        assert len(reasons) == 1 and reasons[0].startswith("Corrupted/truncated QC metrics")
+        assert "SOP-NGS-042 §6.1" in snap["sample_decisions"][0]["sop_citations"]
+
+
 def test_real_public_files_parser_and_triage_parity(tmp_path: Path) -> None:
     for run_name in ("illumina_real_run_a", "illumina_real_run_b", "illumina_real_run_c"):
         stats_path = PUBLIC / run_name / "Stats.json"

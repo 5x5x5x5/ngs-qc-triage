@@ -1012,6 +1012,15 @@ function triageRun(run) {
         ...(sample.parse_errors || []),
         ...(sample.fastqc && sample.fastqc.parse_errors ? sample.fastqc.parse_errors : [])
       ];
+      const rmYield = (sample.read_metrics || []).reduce((acc, r) => acc + r.yield_bases, 0);
+      const hasRms = (sample.read_metrics || []).length > 0;
+      if (!allParseErrs.length && sample.number_reads > 0) {
+        if (!hasRms && !sample.fastqc) {
+          allParseErrs.push(`Missing or empty ReadMetrics for positive-read sample ${sample.sample_id} (${sample.number_reads} reads).`);
+        } else if (hasRms && rmYield <= 0) {
+          allParseErrs.push(`ReadMetrics for positive-read sample ${sample.sample_id} contain no positive base yield.`);
+        }
+      }
       if (allParseErrs.length) {
         sFlags.push({
           code: "SAMPLE_CORRUPT_OR_TRUNCATED",
@@ -1057,7 +1066,7 @@ function triageRun(run) {
       const readQ30s = rms.map(readQ30Pct);
       const minReadQ30 = readQ30s.length ? Math.min(...readQ30s) : null;
 
-      if (q30 !== null && sample.number_reads > 0) {
+      if (q30 !== null && sample.number_reads > 0 && rmYield > 0) {
         if (q30 < 75.0 || (minReadQ30 !== null && minReadQ30 < 70.0)) {
           badQ30Count += 1;
           sFlags.push({
