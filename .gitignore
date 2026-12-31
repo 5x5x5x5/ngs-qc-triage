@@ -8,5 +8,6 @@ build/
 *.egg-info/
 .env
 out/
+web/.wrangler/
 # WebAssembly tool builds fetched by web/fetch_wasm_assets.py (15 MB, includes GPL-3.0 binaries)
 web/public/vendor/
