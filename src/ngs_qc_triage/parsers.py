@@ -190,7 +190,14 @@ def parse_bcl2fastq_stats(
             s_yield = _parse_int_or_error(demux.get("Yield"), f"{sample_id} Yield", s_errors)
 
             read_metrics: list[ReadMetric] = []
-            for rm in demux.get("ReadMetrics", []):
+            raw_rms = demux.get("ReadMetrics", [])
+            if not isinstance(raw_rms, list):
+                s_errors.append(f"ReadMetrics must be an array for {sample_id}.")
+                raw_rms = []
+            for rm_idx, rm in enumerate(raw_rms):
+                if not isinstance(rm, dict):
+                    s_errors.append(f"Invalid ReadMetrics entry at index {rm_idx} for {sample_id}.")
+                    continue
                 r_num = int(rm.get("ReadNumber", len(read_metrics) + 1))
                 ry = _parse_int_or_error(rm.get("Yield"), f"{sample_id} R{r_num} Yield", s_errors)
                 rq30 = _parse_int_or_error(rm.get("YieldQ30"), f"{sample_id} R{r_num} YieldQ30", s_errors)
@@ -200,7 +207,7 @@ def parse_bcl2fastq_stats(
                     qsum = 0.0
                 else:
                     qsum = float(qsum_raw)
-                if rq30 > ry > 0:
+                if rq30 > ry:
                     s_errors.append(f"Impossible YieldQ30 ({rq30}) > Yield ({ry}) for {sample_id} R{r_num}")
                 read_metrics.append(
                     ReadMetric(
@@ -211,6 +218,18 @@ def parse_bcl2fastq_stats(
                         trimmed_bases=int(rm.get("TrimmedBases", 0) or 0),
                     )
                 )
+
+            # §6.1: reads without base-quality evidence must never reach the rules as a clean sample
+            if num_reads > 0:
+                if not read_metrics:
+                    s_errors.append(
+                        f"Missing or empty ReadMetrics for positive-read sample {sample_id} "
+                        f"({num_reads} reads)."
+                    )
+                elif sum(r.yield_bases for r in read_metrics) <= 0:
+                    s_errors.append(
+                        f"ReadMetrics for positive-read sample {sample_id} contain no positive base yield."
+                    )
 
             assay = sample_assays.get(sample_id, default_assay_type)
             samples.append(

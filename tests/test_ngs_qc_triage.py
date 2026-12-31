@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import csv
+import io
+import json
+import shutil
 from pathlib import Path
 
 import httpx
@@ -10,6 +14,10 @@ import pytest
 from evals.benchmark import build_benchmark_suite, evaluate_system
 from ngs_qc_triage.agent import NGSTriageAgent
 from ngs_qc_triage.cli import main as cli_main
+from ngs_qc_triage.manifests import (
+    render_quarantine_manifest_csv,
+    render_transfer_manifest_csv,
+)
 from ngs_qc_triage.mcp_server import inspect_run_qc, search_sop, triage_sequencing_run
 from ngs_qc_triage.models import Decision, FastQCReport, LaneQC, ReadMetric, RunQC, SampleQC
 from ngs_qc_triage.parsers import load_run_directory, parse_fastqc_file, parse_fastqc_text
@@ -134,3 +142,96 @@ def test_llm_mode_works_keyless_against_local_server(monkeypatch: pytest.MonkeyP
     result = agent.triage_run_object(_one_sample_run(0.90))
     assert result.executive_summary == "LLM summary"
     assert seen == {"url": "http://localhost:8080/v1/chat/completions", "headers": {}}
+
+
+_ZERO_YIELD = [
+    {"ReadNumber": n, "Yield": 0, "YieldQ30": 0, "QualityScoreSum": 0} for n in (1, 2)
+]
+_MISSING = "Missing or empty ReadMetrics for positive-read sample"
+_READMETRICS_DAMAGE = {
+    "empty": ([], _MISSING),
+    "omitted": (None, _MISSING),
+    "null": ("null", "ReadMetrics must be an array"),
+    "non_list": ({"ReadNumber": 1}, "ReadMetrics must be an array"),
+    "non_dict_entry": (["R1"], "Invalid ReadMetrics entry at index 0"),
+    "zero_yield": (_ZERO_YIELD, "contain no positive base yield"),
+}
+
+
+@pytest.mark.parametrize("with_fastqc", [False, True])
+@pytest.mark.parametrize("damage", sorted(_READMETRICS_DAMAGE))
+def test_positive_reads_without_read_metrics_escalate(
+    tmp_path: Path, damage: str, with_fastqc: bool
+) -> None:
+    """SOP §6.1: reads without base-quality evidence escalate and never transfer."""
+    value, expected = _READMETRICS_DAMAGE[damage]
+    doc = json.loads((PUBLIC / "illumina_real_run_c" / "Stats.json").read_text(encoding="utf-8"))
+    lane1 = doc["ConversionResults"][0]["DemuxResults"][0]
+    lane6 = doc["ConversionResults"][5]["DemuxResults"]  # four samples: damage two (50%)
+    assert lane1["SampleId"] == "Sample_P6406_401" and len(lane6) == 4
+    damaged = {(1, lane1["SampleId"])} | {(6, d["SampleId"]) for d in lane6[:2]}
+    for demux in (lane1, *lane6[:2]):
+        if value is None:
+            del demux["ReadMetrics"]
+        else:
+            demux["ReadMetrics"] = None if value == "null" else value
+    (tmp_path / "Stats.json").write_text(json.dumps(doc), encoding="utf-8")
+    if with_fastqc:
+        shutil.copy(
+            PUBLIC / "fastqc_samples" / "sample_real_fastqc_data.txt", tmp_path / "s_fastqc_data.txt"
+        )
+        (tmp_path / "run_metadata.json").write_text(
+            json.dumps({"fastqc_files": {"Sample_P6406_401": "s_fastqc_data.txt"}}),
+            encoding="utf-8",
+        )
+
+    agent = NGSTriageAgent()
+    base = agent.triage_run_object(load_run_directory(PUBLIC / "illumina_real_run_c"))
+    run = load_run_directory(tmp_path)
+    if with_fastqc:
+        assert run.lanes[0].samples[0].fastqc is not None
+    res = agent.triage_run_object(run)
+
+    before = {(s.lane, s.sample_id): s for s in base.sample_decisions}
+    for sd in res.sample_decisions:
+        key = (sd.lane, sd.sample_id)
+        if key in damaged:
+            assert sd.decision == Decision.ESCALATE
+            assert not sd.release_for_transfer
+            corrupt = [r for r in sd.reasons if r.startswith("Corrupted/truncated QC metrics")]
+            assert len(corrupt) == 1 and corrupt[0].count(expected) == 1
+            assert not any("%Q30=" in r for r in sd.reasons)
+            assert any("§6.1" in c for c in sd.sop_citations)
+        else:  # clean lane peers are untouched
+            assert (sd.decision, sd.release_for_transfer, sd.reasons) == (
+                before[key].decision,
+                before[key].release_for_transfer,
+                before[key].reasons,
+            )
+    assert {ld.lane_number: ld.lane_wide_defect for ld in res.lane_decisions} == {
+        ld.lane_number: ld.lane_wide_defect for ld in base.lane_decisions
+    }
+    codes = [f.code for f in res.findings if f.scope == "sample:1:Sample_P6406_401"]
+    assert codes.count("SAMPLE_CORRUPT_OR_TRUNCATED") == 1 and "SAMPLE_Q30_FAIL" not in codes
+
+    transfer = list(csv.reader(io.StringIO(render_transfer_manifest_csv(res))))
+    quarantine = list(csv.reader(io.StringIO(render_quarantine_manifest_csv(res))))
+    assert not any("Sample_P6406_401" in row for row in transfer)
+    assert any("Sample_P6406_401" in row for row in quarantine)
+
+    # naive mode keeps ignoring §6.1, so benchmark baselines do not move
+    naive = {
+        (s.lane, s.sample_id): s
+        for s in agent.triage_run_object(run, naive_mode=True).sample_decisions
+    }
+    if damage != "zero_yield":
+        assert naive[(1, "Sample_P6406_401")].decision == Decision.PASS
+
+
+def test_stats_parser_rejects_q30_above_zero_yield(tmp_path: Path) -> None:
+    doc = json.loads((PUBLIC / "illumina_real_run_c" / "Stats.json").read_text(encoding="utf-8"))
+    rm = doc["ConversionResults"][0]["DemuxResults"][0]["ReadMetrics"][0]
+    rm["Yield"], rm["YieldQ30"] = 0, 5
+    (tmp_path / "Stats.json").write_text(json.dumps(doc), encoding="utf-8")
+    errors = load_run_directory(tmp_path).lanes[0].samples[0].parse_errors
+    assert any("Impossible YieldQ30 (5) > Yield (0)" in e for e in errors)

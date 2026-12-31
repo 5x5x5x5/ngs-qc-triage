@@ -166,6 +166,19 @@ def evaluate_run_deterministic(
 
             # §6.1 Parse / corruption checks
             all_parse_errs = list(sample.parse_errors) + (list(sample.fastqc.parse_errors) if sample.fastqc else [])
+            # §6.1: same guard as the Stats.json parser, for RunQC objects built without it
+            rm_yield = sum(r.yield_bases for r in sample.read_metrics)
+            if not naive_mode and not all_parse_errs and sample.number_reads > 0:
+                if not sample.read_metrics and sample.fastqc is None:
+                    all_parse_errs.append(
+                        f"Missing or empty ReadMetrics for positive-read sample {sample.sample_id} "
+                        f"({sample.number_reads} reads)."
+                    )
+                elif sample.read_metrics and rm_yield <= 0:
+                    all_parse_errs.append(
+                        f"ReadMetrics for positive-read sample {sample.sample_id} "
+                        "contain no positive base yield."
+                    )
             if all_parse_errs and not naive_mode:
                 s_flags.append(
                     Finding(
@@ -225,7 +238,8 @@ def evaluate_run_deterministic(
             q30 = sample.q30_pct
             mean_q = sample.mean_q
             min_read_q30 = min((r.q30_pct for r in sample.read_metrics), default=None)
-            if q30 is not None and sample.number_reads > 0:
+            # Zero-yield metrics are missing data (§6.1), not a measured 0% Q30
+            if q30 is not None and sample.number_reads > 0 and (naive_mode or rm_yield > 0):
                 if q30 < 75.0 or (min_read_q30 is not None and min_read_q30 < 70.0):
                     bad_q30_count += 1
                     s_flags.append(
